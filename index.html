@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f3">
+  <meta name="description" content="A practical, personal guide to safer days during winter smog.">
+  <title>ClearSkies — A little more breathing room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="ClearSkies home"><span class="brand-mark">✳</span> clear<span>skies</span></a>
+    <nav aria-label="Main navigation"><a class="active" href="#today">Your day</a><a href="#plan">Recommendations</a><a href="#impact">Your impact</a></nav>
+    <button class="profile" id="profileButton" aria-label="Edit household profile"><span class="avatar">A</span><span class="profile-label">My household</span><span aria-hidden="true">⌄</span></button>
+  </header>
+  <main id="top">
+    <section class="hero" id="today">
+      <div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> YOUR NEIGHBORHOOD, TODAY</div>
+        <h1>A little more<br><em>breathing room.</em></h1>
+        <p>Small, thoughtful shifts can make a hard air day feel more manageable. Let’s make a plan that fits your family.</p>
+        <button class="location" id="locationButton" aria-label="Change location"><span>⌖</span><span id="locationLabel">New Delhi, India</span><span class="location-edit">Change</span></button>
+      </div>
+      <div class="air-card"><div class="air-top"><span>OUTDOOR AIR RIGHT NOW</span><span class="info" title="Illustrative demo reading; not a live sensor feed">ⓘ</span></div>
+        <div class="air-main"><div class="aqi-number" id="aqiNumber">286</div><div><div class="air-status" id="aqiStatus">Very poor</div><div class="air-sub">AQI · illustrative demo</div></div></div>
+        <div class="meter"><span id="meterFill"></span></div><div class="meter-labels"><span>Good</span><span>Severe</span></div>
+        <div class="air-note"><span class="sun-icon">☼</span><span id="airNote">Keep outdoor exertion brief today. Fresh-air breaks are best after checking local readings.</span></div>
+      </div>
+      <div class="hero-sun" aria-hidden="true">☼</div>
+    </section>
+    <section class="context-strip" aria-label="Household context"><div><span class="context-icon">⌂</span><span><b id="householdLabel">Family of 4</b><small>Household</small></span></div><div><span class="context-icon">♡</span><span><b id="needsLabel">Child · asthma</b><small>Extra care</small></span></div><div><span class="context-icon">◷</span><span><b id="commuteLabel">School + work commute</b><small>Today's routine</small></span></div><button id="editProfile">Edit your details <span>↗</span></button></section>
+    <section class="section-heading" id="plan"><div><div class="eyebrow muted">MADE FOR YOUR HOUSEHOLD</div><h2>Your gentler-air game plan</h2><p>Practical steps, in the order they may help most today.</p></div><div class="plan-day"><span>◷</span> A plan for today <span class="chevron">⌄</span></div></section>
+    <section class="recommendations" id="recommendations" aria-live="polite"></section>
+    <section class="ask-card"><div class="ask-spark">✳</div><div class="ask-content"><h3>Have a specific worry?</h3><p>Ask about your day and we’ll shape the plan around it.</p><div class="prompt-chips"><button data-prompt="My child has outdoor sports after school">Outdoor sports today</button><button data-prompt="We don't have an air purifier. What can we do?">No air purifier</button><button data-prompt="How can I reduce smoke exposure while cooking?">Cooking at home</button></div><form id="askForm"><label class="sr-only" for="question">Ask ClearSkies a question</label><input id="question" placeholder="Ask ClearSkies anything…" autocomplete="off"><button type="submit" aria-label="Send question">↑</button></form><div id="answer" class="answer" hidden></div></div><div class="leaf-art" aria-hidden="true">❋</div></section>
+    <section class="impact-section" id="impact"><div><div class="eyebrow muted">SMALL CHANGES, REAL RIPPLE EFFECTS</div><h2>Your choices add up.</h2><p>These are directional estimates of actions you can influence—not a measurement of the air outside.</p></div><div class="impact-grid" id="impactGrid"></div></section>
+    <section class="community"><div class="community-icon">◎</div><div><h3>Better air is a neighborhood effort.</h3><p>Share a practical tip with your building or school community. One changed trip or shared clean-air room can help more than one household.</p></div><button id="shareTip">Copy a community tip <span>↗</span></button></section>
+    <footer><a class="brand" href="#top"><span class="brand-mark">✳</span> clear<span>skies</span></a><span>Care for your people. Care for the air we share.</span><button id="aboutButton">How we make recommendations</button></footer>
+  </main>
+  <dialog id="profileDialog"><form method="dialog" id="profileForm"><div class="dialog-head"><div><div class="eyebrow muted">YOUR HOUSEHOLD</div><h2>Make this plan yours.</h2></div><button class="close" value="cancel" aria-label="Close">×</button></div><label>Your city<select id="citySelect"><option>New Delhi, India</option><option>Mumbai, India</option><option>Lahore, Pakistan</option><option>Beijing, China</option><option>London, UK</option></select></label><label>Household size<select id="sizeSelect"><option value="1">1 person</option><option value="2">2 people</option><option value="3">3 people</option><option value="4" selected>4 people</option><option value="5">5+ people</option></select></label><label>Who needs extra care?<select id="careSelect"><option value="child">Child · asthma</option><option value="older">Older adult</option><option value="pregnant">Pregnant person</option><option value="none">No specific needs</option></select></label><label>Today's routine<select id="routineSelect"><option value="commute">School + work commute</option><option value="home">Mostly staying home</option><option value="outdoor">Outdoor work or exercise</option></select></label><button class="save-button" value="save">Update my plan <span>→</span></button><p class="privacy-note">Your details stay in this browser. ClearSkies does not collect or transmit personal data.</p></form></dialog>
+  <dialog id="aboutDialog"><form method="dialog"><div class="dialog-head"><div><div class="eyebrow muted">CLEAR, CAREFUL GUIDANCE</div><h2>How your plan comes together</h2></div><button class="close" value="cancel" aria-label="Close">×</button></div><p>ClearSkies uses your household context, selected city, and the illustrative air-quality scenario to rank practical actions. Recommendations favor reducing exposure first, then lower-emission travel choices that fit your day.</p><p>Impact figures are approximate scenario estimates for explanation. They are not personal health predictions, sensor measurements, or promises of AQI improvement. This demo has no live AQI feed or medical advice. Check your local authority for current readings and follow your clinician’s care plan.</p><p>Everything runs locally in your browser. No account, tracking, API key, or external AI service is used.</p><button class="save-button" value="ok">Got it <span>→</span></button></form></dialog>
+  <script src="app.js"></script>
+</body>
+</html>

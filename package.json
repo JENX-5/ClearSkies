@@ -1,0 +1,13 @@
+{
+  "name": "clearskies",
+  "version": "2.0.0",
+  "description": "A calm, accessible GenAI-assisted household guide for winter smog and urban air pollution.",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  }
+}
