@@ -8,8 +8,11 @@ const path = require('node:path');
 async function withFunction(handler, run) {
   const server = createServer(handler);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  try { await run(`http://127.0.0.1:${server.address().port}`); }
-  finally { await new Promise((resolve) => server.close(resolve)); }
+  try {
+    await run(`http://127.0.0.1:${server.address().port}`);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 }
 
 test('Vercel config serves the static frontend from public', () => {
@@ -25,7 +28,11 @@ test('Vercel function entry points route config, assistant, and AQI requests', a
     assert.equal((await response.json()).aqi.mode, 'demo');
   });
   await withFunction(require('../api/assistant.js'), async (base) => {
-    const response = await fetch(`${base}/anything`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const response = await fetch(`${base}/anything`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
     assert.equal(response.status, 400);
     assert.equal((await response.json()).error.code, 'invalid_request');
   });

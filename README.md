@@ -15,12 +15,15 @@ Primary persona: a caregiver coordinating school and work travel for a household
 
 ## Quick start
 
-Requires **Node.js 20 or newer**. There are no npm dependencies to install.
+Requires **Node.js 20 or newer**. The app has no runtime dependencies; `npm ci` installs development tools for checks.
 
 ```bash
 cp .env.example .env        # optional; edit to enable AI and/or live AQI
+npm ci                      # install test, browser, lint, and formatting tools
 npm start                   # http://127.0.0.1:3000
 npm test                    # run the test suite
+npm run lint                # check JavaScript correctness and unused code
+npm run format:check        # check consistent formatting
 ```
 
 ### Deploy on Vercel
@@ -93,7 +96,7 @@ Review your model provider's data-retention terms before deploying for real user
 
 - Guidance is **general** and cautious. It is not diagnosis, treatment, or a personal health prediction, and does not replace a clinician's care plan or local public-health advice. Impact notes are directions ("likely lowers indoor particles"), never numbers or guarantees. Questions mentioning urgent symptoms (for example trouble breathing, chest pain) get fixed safety information and are never sent to a model.
 - Heuristic output filters reduce, but cannot eliminate, the chance of unsuitable model text. Treat the AI path as assistive, and review prompts and filters for your jurisdiction before wide release.
-- Only five cities are supported (a fixed list, so users cannot request arbitrary coordinates). To add one, add it to `CITIES` in `public/core.js`.
+- Only five cities are supported (a fixed list, so users cannot request arbitrary coordinates). To add one, add it to `CITIES` in `public/catalog.js`.
 - Live AQI is modelled, coarse, and may lag. The US AQI scale is used for both bands and labels, so some demo labels differ from the earlier version (for example 286 is now "Very unhealthy", and Beijing's 158 is "Unhealthy").
 - Rate limiting is per process and in memory. There is no authentication, so keep the service on localhost or behind your own access control, and set a spend limit on your model account.
 - Provider model IDs should be checked against current provider documentation. If the provider rejects a request, the app falls back to built-in guidance and the server log shows the failure kind (for example `http_400`).
@@ -117,13 +120,17 @@ Review your model provider's data-retention terms before deploying for real user
 - `test/ratelimit.test.js`: per-client limits, retry timing, and reset at the next window.
 - `test/config.test.js`: `.env` parsing, host-environment precedence, and a missing file.
 - `test/vercel.test.js`: Vercel configuration and all three API function entry points.
+- `browser/app.test.js`: real-browser offline and AI flows, keyboard focus, mobile width, and axe-core WCAG checks. Run `npx playwright install chromium` once, then `npm run test:browser` (local Chrome can also be used).
 
-GitHub Actions runs the suite on pushes and pull requests with Node 20 and 24.
+GitHub Actions runs unit tests, lint, and formatting checks on Node 20 and 24, plus browser and accessibility checks on Node 24.
 
 ## Code map
 
 - `server.js`: HTTP server, routes, security headers, static files
 - `src/config.js` environment loading · `src/llm.js` model prompt and API call · `src/assistant.js` orchestration and fallback · `src/air.js` AQI provider · `src/ratelimit.js`
-- `public/core.js`: shared ranking, validation, schema and built-in answers (runs in both browser and Node)
-- `public/index.html`, `public/styles.css`, `public/app.js`: the interface
-- `test/`: automated tests
+- `public/catalog.js`: city, household, and vetted-action data shared by browser and server
+- `public/contract.js`: request validation, model response schema, and output safety checks
+- `public/core.js`: air-status helpers, transparent ranking, and built-in guidance
+- `public/render.js`: browser presentation; `public/app.js`: browser state, persistence, and API calls
+- `public/index.html`, `public/styles.css`: the interface
+- `test/`, `browser/`: unit, HTTP, browser, and accessibility tests

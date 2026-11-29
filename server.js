@@ -18,7 +18,8 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'geolocation=(), camera=(), microphone=()',
@@ -33,7 +34,9 @@ function createApp(config, deps = {}) {
     const isJson = typeof body !== 'string' && !Buffer.isBuffer(body);
     res.writeHead(status, {
       ...SECURITY_HEADERS,
-      ...(isJson ? { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } : {}),
+      ...(isJson
+        ? { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+        : {}),
       ...headers,
     });
     res.end(isJson ? JSON.stringify(body) : body);
@@ -87,8 +90,14 @@ function createApp(config, deps = {}) {
 
     const limit = limiter(clientKey(req));
     if (!limit.ok) {
-      return fail(res, 429, 'rate_limited', 'Too many requests. Please wait a moment.',
-        { retryAfterSeconds: limit.retryAfter }, { 'Retry-After': String(limit.retryAfter) });
+      return fail(
+        res,
+        429,
+        'rate_limited',
+        'Too many requests. Please wait a moment.',
+        { retryAfterSeconds: limit.retryAfter },
+        { 'Retry-After': String(limit.retryAfter) },
+      );
     }
 
     let text;
@@ -96,8 +105,12 @@ function createApp(config, deps = {}) {
       text = await readBody(req);
     } catch (error) {
       const tooLarge = error.status === 413;
-      return fail(res, error.status || 400, tooLarge ? 'payload_too_large' : 'bad_request',
-        tooLarge ? 'Request body is too large.' : 'Could not read request.');
+      return fail(
+        res,
+        error.status || 400,
+        tooLarge ? 'payload_too_large' : 'bad_request',
+        tooLarge ? 'Request body is too large.' : 'Could not read request.',
+      );
     }
 
     let body;
@@ -109,7 +122,9 @@ function createApp(config, deps = {}) {
 
     const validated = core.validateRequest(body);
     if (!validated.ok) {
-      return fail(res, 400, 'invalid_request', 'Request failed validation.', { details: validated.errors });
+      return fail(res, 400, 'invalid_request', 'Request failed validation.', {
+        details: validated.errors,
+      });
     }
 
     const airNow = await air.getAir(validated.value.profile.city);
@@ -123,7 +138,11 @@ function createApp(config, deps = {}) {
   async function api(req, res, url) {
     if (url.pathname === '/api/config' && req.method === 'GET') {
       return send(res, 200, {
-        ai: { configured: Boolean(config.provider), provider: config.provider, model: config.provider ? config.model : null },
+        ai: {
+          configured: Boolean(config.provider),
+          provider: config.provider,
+          model: config.provider ? config.model : null,
+        },
         aqi: { mode: config.enableLiveAqi ? 'live' : 'demo' },
         limits: { maxQuestionChars: core.LIMITS.question },
       });
@@ -155,8 +174,11 @@ function createApp(config, deps = {}) {
     if (relativePath === '/') relativePath = '/index.html';
 
     const filePath = path.normalize(path.join(PUBLIC_DIR, relativePath));
-    if (relativePath.includes('\0') || !filePath.startsWith(PUBLIC_DIR + path.sep)
-      || path.basename(filePath).startsWith('.')) {
+    if (
+      relativePath.includes('\0') ||
+      !filePath.startsWith(PUBLIC_DIR + path.sep) ||
+      path.basename(filePath).startsWith('.')
+    ) {
       return fail(res, 404, 'not_found', 'Not found.');
     }
 
@@ -174,7 +196,9 @@ function createApp(config, deps = {}) {
     const started = Date.now();
     const url = new URL(req.url, 'http://localhost');
     // Log route and timing, without query strings, bodies, or client addresses.
-    res.on('finish', () => log(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms`));
+    res.on('finish', () =>
+      log(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms`),
+    );
     try {
       if (url.pathname.startsWith('/api/')) {
         await api(req, res, url);
@@ -199,7 +223,9 @@ if (require.main === module) {
       ? `enabled (${config.provider}: ${config.model})`
       : 'not configured — built-in guidance only';
     console.log(`AI assistant: ${aiStatus}`);
-    console.log(`Air quality:  ${config.enableLiveAqi ? 'live (Open-Meteo, modelled)' : 'illustrative demo scenarios'}`);
+    console.log(
+      `Air quality:  ${config.enableLiveAqi ? 'live (Open-Meteo, modelled)' : 'illustrative demo scenarios'}`,
+    );
   });
 }
 

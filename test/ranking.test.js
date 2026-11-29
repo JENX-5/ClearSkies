@@ -8,7 +8,19 @@ const demo = (aqi) => ({ status: 'demo', aqi });
 const ids = (ctx, limit = 20) => core.rankActions(ctx, { limit }).map((r) => r.action.id);
 
 test('aqiBand follows US AQI category boundaries', () => {
-  const cases = [[0, 'Good'], [50, 'Good'], [51, 'Moderate'], [100, 'Moderate'], [101, 'Unhealthy for sensitive groups'], [150, 'Unhealthy for sensitive groups'], [151, 'Unhealthy'], [200, 'Unhealthy'], [201, 'Very unhealthy'], [300, 'Very unhealthy'], [301, 'Hazardous']];
+  const cases = [
+    [0, 'Good'],
+    [50, 'Good'],
+    [51, 'Moderate'],
+    [100, 'Moderate'],
+    [101, 'Unhealthy for sensitive groups'],
+    [150, 'Unhealthy for sensitive groups'],
+    [151, 'Unhealthy'],
+    [200, 'Unhealthy'],
+    [201, 'Very unhealthy'],
+    [300, 'Very unhealthy'],
+    [301, 'Hazardous'],
+  ];
   for (const [aqi, label] of cases) assert.equal(core.aqiBand(aqi).label, label, `AQI ${aqi}`);
   assert.equal(core.aqiBand(NaN), null);
   assert.equal(core.aqiBand(null), null);
@@ -18,7 +30,10 @@ test('ranking is deterministic and stable across calls', () => {
   const ctx = { ...base, air: demo(286) };
   assert.deepEqual(ids(ctx), ids(ctx));
   const scores = core.rankActions(ctx, { limit: 20 }).map((r) => r.score);
-  assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+  assert.deepEqual(
+    scores,
+    [...scores].sort((a, b) => b - a),
+  );
 });
 
 test('severe air plus a child with asthma ranks the clean-air room first', () => {
@@ -26,7 +41,9 @@ test('severe air plus a child with asthma ranks the clean-air room first', () =>
 });
 
 test('every ranked item explains itself with notes when boosted', () => {
-  const r = core.rankActions({ ...base, routine: 'commute', air: demo(286) }, { limit: 20 }).find((x) => x.action.id === 'combine_trips');
+  const r = core
+    .rankActions({ ...base, routine: 'commute', air: demo(286) }, { limit: 20 })
+    .find((x) => x.action.id === 'combine_trips');
   assert.ok(r.notes.some((n) => /commute/i.test(n)));
 });
 
@@ -34,7 +51,11 @@ test('budget "free" never surfaces paid actions; "flexible" can', () => {
   const free = ids({ ...base, budget: 'free', purifier: 'none', air: demo(286) });
   for (const id of free) assert.equal(core.ACTION_BY_ID[id].cost, 'free', id);
   assert.ok(!free.includes('consider_purifier'));
-  assert.ok(ids({ ...base, budget: 'flexible', purifier: 'none', air: demo(286) }).includes('consider_purifier'));
+  assert.ok(
+    ids({ ...base, budget: 'flexible', purifier: 'none', air: demo(286) }).includes(
+      'consider_purifier',
+    ),
+  );
 });
 
 test('purifier actions respect whether the household owns one', () => {
@@ -46,8 +67,12 @@ test('purifier actions respect whether the household owns one', () => {
 });
 
 test('solid-fuel cooking pushes smoke-source advice into the top three', () => {
-  assert.ok(ids({ ...base, cooking: 'solid_fuel', air: demo(200) }, 3).includes('reduce_smoke_sources'));
-  assert.ok(!ids({ ...base, cooking: 'electric', air: demo(200) }, 3).includes('reduce_smoke_sources'));
+  assert.ok(
+    ids({ ...base, cooking: 'solid_fuel', air: demo(200) }, 3).includes('reduce_smoke_sources'),
+  );
+  assert.ok(
+    !ids({ ...base, cooking: 'electric', air: demo(200) }, 3).includes('reduce_smoke_sources'),
+  );
 });
 
 test('travel routine tailors trip advice', () => {
@@ -55,11 +80,19 @@ test('travel routine tailors trip advice', () => {
   assert.ok(rider.includes('quieter_route'));
   const homebody = { ...base, travel: 'mostly_home', routine: 'home', air: demo(250) };
   assert.ok(!ids(homebody).includes('quieter_route'));
-  assert.ok(ids(homebody).indexOf('combine_trips') > ids({ ...base, routine: 'commute', air: demo(250) }).indexOf('combine_trips'));
+  assert.ok(
+    ids(homebody).indexOf('combine_trips') >
+      ids({ ...base, routine: 'commute', air: demo(250) }).indexOf('combine_trips'),
+  );
 });
 
 test('missing, unavailable or stale readings are treated as unknown and prompt a local check', () => {
-  for (const air of [undefined, { status: 'unavailable', aqi: null }, { status: 'stale', aqi: 280 }, { status: 'loading', aqi: null }]) {
+  for (const air of [
+    undefined,
+    { status: 'unavailable', aqi: null },
+    { status: 'stale', aqi: 280 },
+    { status: 'loading', aqi: null },
+  ]) {
     const top = ids({ ...base, air }, 4);
     assert.ok(top.includes('check_reading'), JSON.stringify(air));
   }
@@ -70,7 +103,10 @@ test('missing, unavailable or stale readings are treated as unknown and prompt a
 test('low outdoor AQI demotes mask and shifting advice', () => {
   const good = ids({ ...base, routine: 'outdoor', air: demo(40) });
   assert.ok(!good.includes('respirator'));
-  assert.ok(good.indexOf('shift_activity') > ids({ ...base, routine: 'outdoor', air: demo(250) }).indexOf('shift_activity'));
+  assert.ok(
+    good.indexOf('shift_activity') >
+      ids({ ...base, routine: 'outdoor', air: demo(250) }).indexOf('shift_activity'),
+  );
 });
 
 test('care plan only for households with extra-care needs', () => {

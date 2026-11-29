@@ -4,10 +4,22 @@
   "description": "A calm, accessible GenAI-assisted household guide for winter smog and urban air pollution.",
   "private": true,
   "license": "UNLICENSED",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "test:browser": "node --test browser/*.test.js",
+    "lint": "eslint server.js src api public test browser",
+    "format": "prettier --write server.js src api public test browser eslint.config.cjs .prettierrc.json .github/workflows/test.yml package.json",
+    "format:check": "prettier --check server.js src api public test browser eslint.config.cjs .prettierrc.json .github/workflows/test.yml package.json"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "eslint": "10.16.0",
+    "playwright": "1.65.1",
+    "prettier": "3.10.1"
   }
 }

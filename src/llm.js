@@ -25,9 +25,10 @@ class LlmError extends Error {
 }
 
 function buildRequest(config, { mode, question, context, schema }) {
-  const task = mode === 'plan'
-    ? 'Create a personalised plan for today: choose 3 to 5 actions, ordered by what is likely to help most for this household. In "answer", give a one or two sentence overview.'
-    : 'Answer the question in "answer" (about 90 words at most) and add 0 to 3 relevant recommendations.';
+  const task =
+    mode === 'plan'
+      ? 'Create a personalised plan for today: choose 3 to 5 actions, ordered by what is likely to help most for this household. In "answer", give a one or two sentence overview.'
+      : 'Answer the question in "answer" (about 90 words at most) and add 0 to 3 relevant recommendations.';
   const userPayload = { task, context, ...(mode === 'ask' ? { question } : {}) };
   return {
     model: config.model,
@@ -39,15 +40,20 @@ function buildRequest(config, { mode, question, context, schema }) {
 }
 
 function buildGeminiRequest(config, { mode, question, context, schema }) {
-  const task = mode === 'plan'
-    ? 'Create a personalised plan for today: choose 3 to 5 actions, ordered by likely usefulness. In answer, give a one or two sentence overview.'
-    : 'Answer the question in answer (about 90 words at most) and add 0 to 3 relevant recommendations.';
+  const task =
+    mode === 'plan'
+      ? 'Create a personalised plan for today: choose 3 to 5 actions, ordered by likely usefulness. In answer, give a one or two sentence overview.'
+      : 'Answer the question in answer (about 90 words at most) and add 0 to 3 relevant recommendations.';
   return {
     system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-    contents: [{
-      role: 'user',
-      parts: [{ text: JSON.stringify({ task, context, ...(mode === 'ask' ? { question } : {}) }) }],
-    }],
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          { text: JSON.stringify({ task, context, ...(mode === 'ask' ? { question } : {}) }) },
+        ],
+      },
+    ],
     generationConfig: {
       temperature: 0.3,
       maxOutputTokens: 1500,
@@ -75,18 +81,25 @@ async function callModel(config, input, deps = {}) {
   try {
     const init = {
       method: 'POST',
-      headers: isGemini ? {
-        'content-type': 'application/json',
-        'x-goog-api-key': config.geminiKey,
-      } : {
-        'content-type': 'application/json',
-        'x-api-key': config.anthropicKey,
-        'anthropic-version': config.anthropicVersion,
-      },
-      body: JSON.stringify(isGemini ? buildGeminiRequest(config, input) : buildRequest(config, input)),
+      headers: isGemini
+        ? {
+            'content-type': 'application/json',
+            'x-goog-api-key': config.geminiKey,
+          }
+        : {
+            'content-type': 'application/json',
+            'x-api-key': config.anthropicKey,
+            'anthropic-version': config.anthropicVersion,
+          },
+      body: JSON.stringify(
+        isGemini ? buildGeminiRequest(config, input) : buildRequest(config, input),
+      ),
       signal: AbortSignal.timeout(config.aiTimeoutMs),
     };
-    res = await fetchImpl(isGemini ? `${GEMINI_URL}${encodeURIComponent(usedModel)}:generateContent` : API_URL, init);
+    res = await fetchImpl(
+      isGemini ? `${GEMINI_URL}${encodeURIComponent(usedModel)}:generateContent` : API_URL,
+      init,
+    );
     // Prefer a lighter stable model when Google is overloaded on a selected model.
     if (isGemini && [429, 503].includes(res.status) && usedModel !== 'gemini-3.5-flash-lite') {
       usedModel = 'gemini-3.5-flash-lite';
@@ -106,7 +119,11 @@ async function callModel(config, input, deps = {}) {
     const candidate = data.candidates && data.candidates[0];
     if (candidate && candidate.finishReason === 'SAFETY') throw new LlmError('refusal');
     if (candidate && candidate.finishReason === 'MAX_TOKENS') throw new LlmError('truncated');
-    const part = candidate && candidate.content && candidate.content.parts && candidate.content.parts.find((b) => b && typeof b.text === 'string');
+    const part =
+      candidate &&
+      candidate.content &&
+      candidate.content.parts &&
+      candidate.content.parts.find((b) => b && typeof b.text === 'string');
     if (!part) throw new LlmError('no_text');
     return parseModelText(part.text, usedModel);
   }
@@ -117,4 +134,12 @@ async function callModel(config, input, deps = {}) {
   return parseModelText(block.text, usedModel);
 }
 
-module.exports = { callModel, buildRequest, buildGeminiRequest, LlmError, SYSTEM_PROMPT, API_URL, GEMINI_URL };
+module.exports = {
+  callModel,
+  buildRequest,
+  buildGeminiRequest,
+  LlmError,
+  SYSTEM_PROMPT,
+  API_URL,
+  GEMINI_URL,
+};

@@ -1,0 +1,184 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { before, after } = require('node:test');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+const core = require('../public/core.js');
+const { createApp } = require('../server.js');
+const { loadConfig } = require('../src/config.js');
+
+let server;
+let browser;
+let baseUrl;
+
+before(async () => {
+  server = createApp(loadConfig({ PORT: '0' }), { log: () => {} });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  try {
+    browser = await chromium.launch({ headless: true });
+  } catch (error) {
+    if (process.env.CI) throw error;
+    browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  }
+});
+
+after(async () => {
+  await browser?.close();
+  if (server) await new Promise((resolve) => server.close(resolve));
+});
+
+async function openPage(options = {}, initScript) {
+  const page = await browser.newPage(options);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  if (initScript) await page.addInitScript({ path: initScript });
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('#recommendations > li').first().waitFor();
+  return { page, errors };
+}
+
+async function axeViolations(page) {
+  return page.evaluate(async () => {
+    const report = await window.axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] },
+    });
+    return report.violations.map((item) => ({
+      id: item.id,
+      impact: item.impact,
+      targets: item.nodes.map((node) => node.target),
+    }));
+  });
+}
+
+test('offline guidance renders and keyboard focus survives dynamic updates', async () => {
+  const { page, errors } = await openPage();
+  try {
+    assert.match(await page.locator('#sourceBadge').textContent(), /Built-in guidance/);
+    assert.equal(await page.locator('#recommendations > li').count(), 4);
+    assert.match(await page.locator('#airSource').textContent(), /Illustrative demo scenario/);
+
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.className), 'skip-link');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
+
+    const profile = page.getByRole('button', { name: 'Edit household profile' });
+    await profile.click();
+    assert.equal(await page.locator('#profileDialog').evaluate((dialog) => dialog.open), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'profileButton');
+
+    const done = page.locator('.done-button').first();
+    await done.focus();
+    await page.keyboard.press('Space');
+    assert.deepEqual(
+      await page.evaluate(() => ({
+        focused: document.activeElement.classList.contains('done-button'),
+        pressed: document.activeElement.getAttribute('aria-pressed'),
+      })),
+      { focused: true, pressed: 'true' },
+    );
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('the packaged page works directly from a file without a server', async () => {
+  const page = await browser.newPage();
+  try {
+    const fileUrl = pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')).href;
+    await page.goto(fileUrl, { waitUntil: 'domcontentloaded' });
+    await page.locator('#recommendations > li').first().waitFor();
+    assert.match(await page.locator('#sourceBadge').textContent(), /offline mode/);
+    assert.equal(await page.locator('#recommendations > li').count(), 4);
+    assert.equal(await page.locator('#aiPlanButton').isHidden(), true);
+  } finally {
+    await page.close();
+  }
+});
+
+test('question errors are announced and clear when an example prompt is chosen', async () => {
+  const { page, errors } = await openPage({}, require.resolve('axe-core/axe.min.js'));
+  try {
+    await page.locator('#askButton').click();
+    assert.equal(
+      await page.locator('#questionError').textContent(),
+      'Enter a question before asking.',
+    );
+    assert.equal(await page.locator('#question').getAttribute('aria-invalid'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'question');
+    assert.deepEqual(await axeViolations(page), []);
+
+    await page.getByRole('button', { name: 'Outdoor sports today' }).click();
+    assert.equal(await page.locator('#questionError').isHidden(), true);
+    assert.equal(await page.locator('#question').getAttribute('aria-invalid'), null);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('AI plan and question render validated server responses', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
+    await page.route('**/api/config', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ai: { configured: true, model: 'test-model' },
+          aqi: { mode: 'demo' },
+        }),
+      }),
+    );
+    await page.route('**/api/assistant', (route) => {
+      const request = route.request().postDataJSON();
+      const context = { ...request.profile, air: core.demoAir(request.profile.city) };
+      const result =
+        request.mode === 'plan'
+          ? core.localPlan(context)
+          : core.localAnswer(request.question, context);
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ source: 'ai', model: 'test-model', result }),
+      });
+    });
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Personalize with AI/ }).click();
+    await page.waitForFunction(() =>
+      document.querySelector('#sourceBadge')?.textContent.includes('AI-generated'),
+    );
+    assert.match(await page.locator('#sourceBadge').textContent(), /test-model/);
+
+    await page.locator('#question').fill('How can we reduce cooking smoke?');
+    await page.locator('#askButton').click();
+    await page.locator('#answer .answer-text').waitFor();
+    assert.match(await page.locator('#answer .source-badge').textContent(), /AI-generated/);
+    assert.match(await page.locator('#answer .answer-text').textContent(), /range hood/i);
+    assert.deepEqual(await axeViolations(page), []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('desktop, mobile, and open dialog have no automated WCAG violations', async () => {
+  const { page, errors } = await openPage({}, require.resolve('axe-core/axe.min.js'));
+  try {
+    assert.deepEqual(await axeViolations(page), []);
+    await page.setViewportSize({ width: 320, height: 700 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.deepEqual(await axeViolations(page), []);
+
+    await page.getByRole('button', { name: 'Edit household profile' }).click();
+    assert.deepEqual(await axeViolations(page), []);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});

@@ -12,7 +12,8 @@ const ENDPOINT = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const SOURCE = {
   name: 'Open-Meteo Air Quality API · CAMS model data',
   url: 'https://open-meteo.com/en/docs/air-quality-api',
-  attribution: 'Contains modified Copernicus Atmosphere Monitoring Service (CAMS) data, via Open-Meteo.',
+  attribution:
+    'Contains modified Copernicus Atmosphere Monitoring Service (CAMS) data, via Open-Meteo.',
 };
 
 function createAirService(config, deps = {}) {
@@ -23,14 +24,25 @@ function createAirService(config, deps = {}) {
   async function fetchReading(city) {
     const c = core.CITIES[city];
     const url = `${ENDPOINT}?latitude=${c.lat}&longitude=${c.lon}&current=us_aqi&timeformat=unixtime`;
-    const res = await fetchImpl(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
+    const res = await fetchImpl(url, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
+    });
     if (!res.ok) throw new Error(`aqi_http_${res.status}`);
     const data = await res.json();
     const cur = data && data.current;
     const aqi = cur && Number(cur.us_aqi);
     let t = cur && cur.time;
     t = typeof t === 'number' ? t * 1000 : Date.parse(`${t}Z`);
-    if (!cur || cur.us_aqi === null || !Number.isFinite(aqi) || aqi < 0 || aqi > 1500 || !Number.isFinite(t)) throw new Error('aqi_malformed');
+    if (
+      !cur ||
+      cur.us_aqi === null ||
+      !Number.isFinite(aqi) ||
+      aqi < 0 ||
+      aqi > 1500 ||
+      !Number.isFinite(t)
+    )
+      throw new Error('aqi_malformed');
     return { aqi: Math.round(aqi), time: t };
   }
 
@@ -39,14 +51,26 @@ function createAirService(config, deps = {}) {
     const band = core.aqiBand(reading.aqi);
     const fresh = ageMinutes <= config.aqiMaxAgeMinutes;
     return {
-      status: fresh ? 'live' : 'stale', aqi: reading.aqi, band: band.label, bandIndex: band.index,
-      updatedAt: new Date(reading.time).toISOString(), ageMinutes, source: SOURCE,
-      note: fresh ? core.bandNote(band.index) : `The latest available value is ${Math.round(ageMinutes / 60)} hours old and is not being used. Check a trusted local source.`,
+      status: fresh ? 'live' : 'stale',
+      aqi: reading.aqi,
+      band: band.label,
+      bandIndex: band.index,
+      updatedAt: new Date(reading.time).toISOString(),
+      ageMinutes,
+      source: SOURCE,
+      note: fresh
+        ? core.bandNote(band.index)
+        : `The latest available value is ${Math.round(ageMinutes / 60)} hours old and is not being used. Check a trusted local source.`,
     };
   }
 
   const unavailable = (why) => ({
-    status: 'unavailable', aqi: null, band: null, bandIndex: null, updatedAt: null, source: SOURCE,
+    status: 'unavailable',
+    aqi: null,
+    band: null,
+    bandIndex: null,
+    updatedAt: null,
+    source: SOURCE,
     note: `${why} Check a trusted local air-quality source.`,
   });
 

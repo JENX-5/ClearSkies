@@ -13,7 +13,10 @@ test('dotenv loader reads quoted values without replacing host environment value
   const previous = names.map((name) => process.env[name]);
 
   try {
-    fs.writeFileSync(file, '# ignored\nCLEARSKIES_TEST_QUOTED="value with spaces"\nCLEARSKIES_TEST_PRESERVED=file value\n');
+    fs.writeFileSync(
+      file,
+      '# ignored\nCLEARSKIES_TEST_QUOTED="value with spaces"\nCLEARSKIES_TEST_PRESERVED=file value\n',
+    );
     delete process.env.CLEARSKIES_TEST_QUOTED;
     process.env.CLEARSKIES_TEST_PRESERVED = 'host value';
 
