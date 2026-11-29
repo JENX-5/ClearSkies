@@ -73,10 +73,10 @@ test('Gemini key selects the Gemini API and keeps the key out of URL and body', 
   const out = await runAssistant(config, { mode: 'ask', question: 'How can we reduce smoke?', profile }, demoAir, { fetchImpl });
   assert.equal(config.provider, 'gemini');
   assert.equal(out.source, 'ai');
-  assert.equal(out.model, 'gemini-3.8-flash');
+  assert.equal(out.model, 'gemini-3.5-flash-lite');
   assert.equal(calls.length, 1);
   const { url, init } = calls[0];
-  assert.match(url, /models\/gemini-3\.8-flash:generateContent$/);
+  assert.match(url, /models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(init.headers['x-goog-api-key'], KEY);
   assert.ok(!url.includes(KEY));
   assert.ok(!init.body.includes(KEY));
@@ -89,6 +89,19 @@ test('AI replies are enriched from the library and validated before return', asy
   const { fetchImpl } = recorder(() => anthropicReply(goodModelJson()));
   const out = await runAssistant(cfg({ ANTHROPIC_API_KEY: KEY }), { mode: 'plan', question: '', profile }, demoAir, { fetchImpl });
   assert.equal(out.result.recommendations[0].icon, core.ACTION_BY_ID.clean_room.icon);
+});
+
+test('Gemini transient overload retries with Flash-Lite and reports the model that answered', async () => {
+  const { calls, fetchImpl } = recorder((url, init, n) => n === 1
+    ? ({ ok: false, status: 503, json: async () => ({}) })
+    : geminiReply(goodModelJson()));
+  const config = cfg({ GEMINI_API_KEY: KEY, GEMINI_MODEL: 'gemini-3.8-flash' });
+  const out = await runAssistant(config, { mode: 'ask', question: 'How can we reduce indoor smoke?', profile }, demoAir, { fetchImpl });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].url, /gemini-3\.8-flash:generateContent$/);
+  assert.match(calls[1].url, /gemini-3\.5-flash-lite:generateContent$/);
+  assert.equal(out.source, 'ai');
+  assert.equal(out.model, 'gemini-3.5-flash-lite');
 });
 
 const failures = [
@@ -270,7 +283,7 @@ test('HTTP: Gemini configuration status exposes provider/model but never the key
     const j = JSON.parse(text);
     assert.equal(j.ai.configured, true);
     assert.equal(j.ai.provider, 'gemini');
-    assert.equal(j.ai.model, 'gemini-3.8-flash');
+    assert.equal(j.ai.model, 'gemini-3.5-flash-lite');
   });
 });
 

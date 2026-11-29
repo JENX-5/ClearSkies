@@ -50,8 +50,9 @@ async function callModel(config, input, deps = {}) {
   const fetchImpl = deps.fetchImpl || globalThis.fetch;
   const isGemini = config.provider === 'gemini' || (!config.provider && config.geminiKey);
   let res;
+  let usedModel = config.model;
   try {
-    res = await fetchImpl(isGemini ? `${GEMINI_URL}${encodeURIComponent(config.model)}:generateContent` : API_URL, {
+    const init = {
       method: 'POST',
       headers: isGemini ? {
         'content-type': 'application/json',
@@ -63,7 +64,13 @@ async function callModel(config, input, deps = {}) {
       },
       body: JSON.stringify(isGemini ? buildGeminiRequest(config, input) : buildRequest(config, input)),
       signal: AbortSignal.timeout(config.aiTimeoutMs),
-    });
+    };
+    res = await fetchImpl(isGemini ? `${GEMINI_URL}${encodeURIComponent(usedModel)}:generateContent` : API_URL, init);
+    // Prefer a lighter stable model when Google is overloaded on a selected model.
+    if (isGemini && [429, 503].includes(res.status) && usedModel !== 'gemini-3.5-flash-lite') {
+      usedModel = 'gemini-3.5-flash-lite';
+      res = await fetchImpl(`${GEMINI_URL}${usedModel}:generateContent`, init);
+    }
   } catch (e) {
     throw new LlmError(e && e.name === 'TimeoutError' ? 'timeout' : 'network');
   }
@@ -76,13 +83,21 @@ async function callModel(config, input, deps = {}) {
     if (candidate && candidate.finishReason === 'MAX_TOKENS') throw new LlmError('truncated');
     const part = candidate && candidate.content && candidate.content.parts && candidate.content.parts.find((b) => b && typeof b.text === 'string');
     if (!part) throw new LlmError('no_text');
-    try { return JSON.parse(part.text); } catch { throw new LlmError('bad_json'); }
+    try {
+      const parsed = JSON.parse(part.text);
+      Object.defineProperty(parsed, '__model', { value: usedModel });
+      return parsed;
+    } catch { throw new LlmError('bad_json'); }
   }
   if (data.stop_reason === 'refusal') throw new LlmError('refusal');
   if (data.stop_reason === 'max_tokens') throw new LlmError('truncated');
   const block = Array.isArray(data.content) && data.content.find((b) => b && b.type === 'text');
   if (!block || typeof block.text !== 'string') throw new LlmError('no_text');
-  try { return JSON.parse(block.text); } catch { throw new LlmError('bad_json'); }
+  try {
+    const parsed = JSON.parse(block.text);
+    Object.defineProperty(parsed, '__model', { value: usedModel });
+    return parsed;
+  } catch { throw new LlmError('bad_json'); }
 }
 
 module.exports = { callModel, buildRequest, buildGeminiRequest, LlmError, SYSTEM_PROMPT, API_URL, GEMINI_URL };

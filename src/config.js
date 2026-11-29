@@ -33,7 +33,7 @@ function loadConfig(env = process.env) {
     geminiKey,
     provider,
     model: provider === 'gemini'
-      ? (env.GEMINI_MODEL || 'gemini-3.8-flash').trim()
+      ? (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()
       : (env.ANTHROPIC_MODEL || 'claude-sonnet-5-5').trim(),
     anthropicVersion: (env.ANTHROPIC_VERSION || '2026-10-21').trim(),
     aiTimeoutMs: int(env.AI_TIMEOUT_MS, 20000, 1000, 120000),

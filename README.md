@@ -17,7 +17,6 @@ Primary persona: a caregiver coordinating school and work travel for a household
 Requires **Node.js 20 or newer**. There are no npm dependencies to install.
 
 ```bash
-cd ClearSkies
 cp .env.example .env        # optional; edit to enable AI and/or live AQI
 npm start                   # http://127.0.0.1:3000
 npm test                    # run the test suite
@@ -40,7 +39,7 @@ Set `ENABLE_LIVE_AQI=true`. Read the [Open-Meteo terms](https://open-meteo.com/e
 | Variable | Default | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | *(empty)* | Enables Gemini AI. Server-side only; never sent to the browser. |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model ID. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID. Chosen for fast, cost-efficient assistant replies; the server also retries transient 429/503 responses with this model when another Gemini model is selected. |
 | `ANTHROPIC_API_KEY` | *(empty)* | Optional alternative provider if Gemini is not configured. |
 | `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Model ID. Must support structured outputs ([models](https://platform.claude.com/docs/en/models/overview)). |
 | `ANTHROPIC_VERSION` | `2026-10-21` | `anthropic-version` header, matching the current structured-outputs docs. Update if the docs change. |

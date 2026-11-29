@@ -39,7 +39,7 @@ async function runAssistant(config, request, air, deps = {}) {
       const lib = core.ACTION_BY_ID[r.based_on];
       return { ...r, icon: lib ? lib.icon : '✳', tag: lib ? lib.tag : 'FOR YOUR HOUSEHOLD' };
     });
-    return { ...base, source: 'ai', model: config.model, result: { ...checked.value, recommendations } };
+    return { ...base, source: 'ai', model: raw.__model || config.model, result: { ...checked.value, recommendations } };
   } catch (e) {
     if (deps.onError) deps.onError(e); // logs error kind only, never content
     return { ...base, source: 'local', fallbackReason: e instanceof LlmError && e.kind === 'invalid_output' ? 'invalid_response' : FALLBACK_REASON(e), result: local() };
