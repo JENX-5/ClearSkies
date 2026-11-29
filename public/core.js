@@ -316,6 +316,16 @@
     ]);
   }
 
+  function localDayKey(date = new Date()) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  function restoreDailyDone(saved, today = localDayKey()) {
+    return saved && saved.day === today && Array.isArray(saved.actions)
+      ? saved.actions.filter((id) => typeof id === 'string').slice(0, 100)
+      : [];
+  }
+
   /* ---------- Input validation ---------- */
 
   const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
@@ -507,6 +517,7 @@
     CITIES, LABELS, CARE_SENTENCE, DEFAULT_PROFILE, PROFILE_KEYS, DIRECTIONS, WHEN, COSTS, LIMITS,
     SAFETY_NOTE, URGENT_MESSAGE, ACTIONS, ACTION_IDS, ACTION_BY_ID,
     aqiBand, bandNote, demoAir, usableAqi, rankActions, actionToRec, localPlan, localAnswer, detectUrgent, impactTiles,
+    localDayKey, restoreDailyDone,
     sanitizeText, normalizeProfile, validateRequest, buildModelContext, buildResponseSchema,
     containsUnsupportedReading, validateAssistantResult,
   };

@@ -95,6 +95,16 @@ test('impactTiles explains relevant actions and completed choices without invent
   assert.match(completed[0][1], /Fewer separate vehicle trips/);
 });
 
+test('completed daily actions expire when the local calendar day changes', () => {
+  const first = core.localDayKey(new Date(2026, 10, 29, 23, 59));
+  const next = core.localDayKey(new Date(2026, 10, 30, 0, 1));
+  assert.notEqual(first, next);
+  const saved = { day: first, actions: ['clean_room'] };
+  assert.deepEqual(core.restoreDailyDone(saved, first), ['clean_room']);
+  assert.deepEqual(core.restoreDailyDone(saved, next), []);
+  assert.deepEqual(core.restoreDailyDone(['clean_room'], next), []);
+});
+
 test('owning a purifier during a high-AQI day puts "run your purifier" in the top four', () => {
   assert.ok(ids({ ...base, purifier: 'has', air: demo(286) }, 4).includes('run_purifier'));
   assert.ok(!ids({ ...base, purifier: 'has', air: demo(40) }, 4).includes('run_purifier'));

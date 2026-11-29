@@ -81,7 +81,7 @@ The model receives only: city name, household size, extra-care category, routine
 
 | Data | Where it goes |
 |---|---|
-| Household selections, "done" ticks | Browser local storage only. "Clear data saved in this browser" removes them. |
+| Household selections, "done" ticks | Browser local storage only. Completed actions reset on a new local calendar day. "Clear data saved in this browser" removes them. |
 | Selections + question | Sent to the ClearSkies server **only** when you use *Personalize with AI* or ask a question **and** a model is configured. The server forwards the minimal context above to the selected provider. With no model configured, questions are answered in the browser and nothing is sent. |
 | Server logs | Method, path, status and duration only. No bodies, questions, query strings or IP addresses. |
 | Storage | The server stores nothing. The AQI cache holds city → reading in memory. |

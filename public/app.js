@@ -9,6 +9,7 @@
   const state = {
     profile: { ...core.DEFAULT_PROFILE },
     done: new Set(),
+    doneDay: core.localDayKey(),
     caps: { checked: false, server: false, ai: false, model: null, aqiMode: 'demo' },
     air: null,          // current air object (demo | live | stale | unavailable | loading)
     plan: null,         // validated AI/server plan payload, or null to show built-in ranking
@@ -43,12 +44,16 @@
     try {
       const saved = JSON.parse(localStorage.getItem('clearskies-profile') || 'null');
       if (saved) state.profile = core.normalizeProfile(saved);
-      const done = JSON.parse(localStorage.getItem('clearskies-done') || '[]');
-      if (Array.isArray(done)) state.done = new Set(done.filter((x) => typeof x === 'string').slice(0, 100));
+      const done = JSON.parse(localStorage.getItem('clearskies-done') || 'null');
+      state.done = new Set(core.restoreDailyDone(done, state.doneDay));
     } catch { /* storage unavailable or corrupted: use defaults */ }
   }
   const saveProfile = () => { try { localStorage.setItem('clearskies-profile', JSON.stringify(state.profile)); } catch { /* ignore */ } };
-  const saveDone = () => { try { localStorage.setItem('clearskies-done', JSON.stringify([...state.done])); } catch { /* ignore */ } };
+  const saveDone = () => { try { localStorage.setItem('clearskies-done', JSON.stringify({ day: state.doneDay, actions: [...state.done] })); } catch { /* ignore */ } };
+  function syncDoneDay() {
+    const today = core.localDayKey();
+    if (state.doneDay !== today) { state.doneDay = today; state.done.clear(); saveDone(); }
+  }
 
   /* ---------- Server calls (optional) ---------- */
   async function api(path, options) {
@@ -183,7 +188,7 @@
         r.notes && r.notes.length ? h('ul', {}, r.notes.map((n) => h('li', { text: n }))) : null,
         h('p', { class: 'fine', text: 'This is general guidance, not a health prediction.' })) : null);
     const btn = h('button', { type: 'button', class: `done-button${isDone ? ' done' : ''}`, 'aria-pressed': String(isDone), 'aria-label': `${r.action}: mark as done`, text: isDone ? '✓ Done' : '+ Plan' });
-    btn.addEventListener('click', () => { if (state.done.has(key)) state.done.delete(key); else state.done.add(key); saveDone(); renderCards(); renderImpact(); });
+    btn.addEventListener('click', () => { syncDoneDay(); if (state.done.has(key)) state.done.delete(key); else state.done.add(key); saveDone(); renderCards(); renderImpact(); });
     return h('li', { class: 'rec-card', 'data-index': index }, h('div', { class: 'rec-icon', 'aria-hidden': 'true', text: r.icon || '✳' }), body, btn);
   }
 
@@ -213,6 +218,7 @@
   }
 
   function renderCards() {
+    syncDoneDay();
     const recs = state.plan ? enrich(state.plan.result.recommendations, state.plan.source) : builtInRecs();
     const list = $('recommendations'); list.replaceChildren(...recs.map(recCard));
     renderBadge();
@@ -338,6 +344,7 @@
 
   /* ---------- Init ---------- */
   loadSaved();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAll(); });
   state.air = core.demoAir(state.profile.city);
   renderAll();
   detectCapabilities().then(() => {
