@@ -14,7 +14,9 @@
     air: null, // current air object (demo | live | stale | unavailable | loading)
     plan: null, // validated AI/server plan payload, or null to show built-in ranking
     busy: false,
+    profileVersion: 0,
   };
+  let latestAirRequest = 0;
 
   const FALLBACK_TEXT = {
     not_configured: 'no AI model is configured',
@@ -121,13 +123,26 @@
   }
 
   function safeAir(a) {
-    if (!a || !['live', 'stale', 'unavailable', 'demo'].includes(a.status))
-      return {
-        status: 'unavailable',
-        aqi: null,
-        note: 'The air-quality service returned an unexpected reply.',
-      };
-    const aqi = Number(a.aqi);
+    const unexpected = () => ({
+      status: 'unavailable',
+      aqi: null,
+      note: 'The air-quality service returned an unexpected reply.',
+    });
+    if (!a || !['live', 'stale', 'unavailable', 'demo'].includes(a.status)) return unexpected();
+    const hasReading = a.status === 'live' || a.status === 'stale' || a.status === 'demo';
+    const aqi =
+      hasReading &&
+      typeof a.aqi === 'number' &&
+      Number.isFinite(a.aqi) &&
+      a.aqi >= 0 &&
+      a.aqi <= 1500
+        ? a.aqi
+        : null;
+    const updatedAt =
+      typeof a.updatedAt === 'string' && !Number.isNaN(Date.parse(a.updatedAt))
+        ? a.updatedAt
+        : null;
+    if (hasReading && (aqi === null || (a.status !== 'demo' && !updatedAt))) return unexpected();
     const band = core.aqiBand(aqi);
     const src =
       a.source && typeof a.source.name === 'string'
@@ -138,13 +153,10 @@
           };
     return {
       status: a.status,
-      aqi: Number.isFinite(aqi) ? aqi : null,
+      aqi,
       band: band ? band.label : null,
       bandIndex: band ? band.index : null,
-      updatedAt:
-        typeof a.updatedAt === 'string' && !Number.isNaN(Date.parse(a.updatedAt))
-          ? a.updatedAt
-          : null,
+      updatedAt,
       ageMinutes: Number.isFinite(a.ageMinutes) ? a.ageMinutes : null,
       source: {
         name: String(src.name).slice(0, 120),
@@ -157,16 +169,19 @@
   }
 
   async function refreshAir() {
+    const requestId = ++latestAirRequest;
+    const city = state.profile.city;
     if (state.caps.aqiMode !== 'live') {
-      state.air = core.demoAir(state.profile.city);
+      state.air = core.demoAir(city);
       renderAll();
       return;
     }
     state.air = { status: 'loading', aqi: null };
-    renderAir();
+    renderAll();
+    let nextAir;
     try {
-      const { ok, data } = await api(`/api/aqi?city=${encodeURIComponent(state.profile.city)}`);
-      state.air = ok
+      const { ok, data } = await api(`/api/aqi?city=${encodeURIComponent(city)}`);
+      nextAir = ok
         ? safeAir(data)
         : {
             status: 'unavailable',
@@ -174,12 +189,14 @@
             note: 'The air-quality service could not be reached. Check a trusted local source.',
           };
     } catch {
-      state.air = {
+      nextAir = {
         status: 'unavailable',
         aqi: null,
         note: 'The air-quality service could not be reached. Check a trusted local source.',
       };
     }
+    if (requestId !== latestAirRequest || city !== state.profile.city) return;
+    state.air = nextAir;
     renderAll();
     announce(
       state.air.status === 'live' ? 'Air reading updated.' : 'No current air reading is available.',
@@ -188,7 +205,7 @@
 
   // Calls the server assistant, validates the reply, and falls back to built-in guidance on any problem.
   async function askAssistant(mode, question) {
-    const body = { mode, profile: state.profile, ...(mode === 'ask' ? { question } : {}) };
+    const body = { mode, profile: { ...state.profile }, ...(mode === 'ask' ? { question } : {}) };
     let payload = null;
     let failure = 'offline';
     try {
@@ -228,7 +245,7 @@
     };
   }
 
-  const { renderAll, renderAir, showAnswer } = window.ClearSkiesRenderer(core, state, {
+  const { renderAll, showAnswer } = window.ClearSkiesRenderer(core, state, {
     $,
     h,
     ctx,
@@ -279,6 +296,7 @@
       cooking: $('cookingSelect').value,
       budget: $('budgetSelect').value,
     });
+    state.profileVersion += 1;
     saveProfile();
     state.plan = null;
     $('answer').hidden = true;
@@ -298,6 +316,7 @@
       /* ignore */
     }
     state.profile = { ...core.DEFAULT_PROFILE };
+    state.profileVersion += 1;
     state.done = new Set();
     state.plan = null;
     $('answer').hidden = true;
@@ -310,17 +329,23 @@
   /* ---------- AI plan & questions ---------- */
   $('aiPlanButton').addEventListener('click', async () => {
     if (state.busy) return;
+    const profileVersion = state.profileVersion;
     state.busy = true;
     const btn = $('aiPlanButton');
     btn.disabled = true;
     btn.textContent = 'Preparing your plan…';
     $('planStatus').textContent = 'Preparing a personalized plan…';
     const res = await askAssistant('plan');
-    state.plan = res;
-    if (res.air && res.air.status !== 'demo' && state.caps.aqiMode === 'live') state.air = res.air;
     state.busy = false;
     btn.disabled = false;
     btn.textContent = '✳ Personalize with AI';
+    if (profileVersion !== state.profileVersion) {
+      $('planStatus').textContent =
+        'Your household details changed. Request a new AI plan for this profile.';
+      return;
+    }
+    state.plan = res;
+    if (res.air && res.air.status !== 'demo' && state.caps.aqiMode === 'live') state.air = res.air;
     renderAll();
     $('planStatus').textContent =
       res.source === 'ai'
@@ -353,6 +378,7 @@
     if (q.length > core.LIMITS.question)
       return showQuestionError(`Keep your question under ${core.LIMITS.question} characters.`);
     if (state.busy) return;
+    const profileVersion = state.profileVersion;
     clearQuestionError();
     state.busy = true;
     const btn = $('askButton');
@@ -372,9 +398,15 @@
         urgent: Boolean(result.urgent),
       };
     }
-    showAnswer(res);
     state.busy = false;
     btn.disabled = false;
+    if (profileVersion !== state.profileVersion) {
+      box.removeAttribute('aria-busy');
+      box.hidden = true;
+      announce('Your household details changed. Ask again for an updated answer.');
+      return;
+    }
+    showAnswer(res);
   });
   document.querySelectorAll('[data-prompt]').forEach((b) =>
     b.addEventListener('click', () => {

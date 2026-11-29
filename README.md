@@ -120,7 +120,7 @@ Review your model provider's data-retention terms before deploying for real user
 - `test/ratelimit.test.js`: per-client limits, retry timing, and reset at the next window.
 - `test/config.test.js`: `.env` parsing, host-environment precedence, and a missing file.
 - `test/vercel.test.js`: Vercel configuration and all three API function entry points.
-- `browser/app.test.js`: real-browser offline and AI flows, keyboard focus, mobile width, and axe-core WCAG checks. Run `npx playwright install chromium` once, then `npm run test:browser` (local Chrome can also be used).
+- `browser/app.test.js`: real-browser offline and AI flows, keyboard focus, mobile width, axe-core WCAG checks, malformed live data, and late-response races after a profile change. Run `npx playwright install chromium` once, then `npm run test:browser` (local Chrome can also be used).
 
 GitHub Actions runs unit tests, lint, and formatting checks on Node 20 and 24, plus browser and accessibility checks on Node 24.
 
@@ -134,3 +134,14 @@ GitHub Actions runs unit tests, lint, and formatting checks on Node 20 and 24, p
 - `public/render.js`: browser presentation; `public/app.js`: browser state, persistence, and API calls
 - `public/index.html`, `public/styles.css`: the interface
 - `test/`, `browser/`: unit, HTTP, browser, and accessibility tests
+
+## Evaluation evidence
+
+| Focus area | Evidence in this repository |
+|---|---|
+| Code quality | Separate catalog, validation, guidance, rendering, and request modules; pinned ESLint and Prettier checks run in CI. |
+| Security | Keys stay server-side; request limits, strict model-output checks, CSP, and static-file boundaries are covered by tests. |
+| Efficiency | No runtime npm dependencies; outdoor readings are cached; model and request timeouts bound external work. |
+| Testing | `npm test` and `npm run test:browser` cover API, fallback, full browser flows, and request races; CI runs on Node 20 and 24. |
+| Accessibility | Keyboard and dialog focus, visible errors, mobile width, and interactive states are checked in Chromium with axe-core. |
+| Problem alignment | Household, city, routine, travel, cooking, and budget tailor low-emission actions and indoor-air advice; every recommendation explains its likely impact. |

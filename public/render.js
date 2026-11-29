@@ -292,5 +292,5 @@
     );
   }
 
-  return { renderAll, renderAir, showAnswer };
+  return { renderAll, showAnswer };
 });
