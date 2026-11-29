@@ -23,6 +23,12 @@ npm start                   # http://127.0.0.1:3000
 npm test                    # run the test suite
 ```
 
+### Deploy on Vercel
+
+Import the GitHub repository with the repository root as the project root. The checked-in `vercel.json` serves `public/` as the website and exposes the three API routes as Vercel Functions. The local `npm start` command is for development; Vercel does not run a persistent server.
+
+In Vercel Project Settings → Environment Variables, set `GEMINI_API_KEY` for Production (and Preview if you use preview deployments). The local `.env` file is git-ignored and is not uploaded. The app still serves built-in guidance without a key, but the AI button needs the key. After deploying, check `/api/config`: it should report `"configured":true` and `"provider":"gemini"`. Keep the key out of Git and the browser.
+
 With no `.env` the app runs fully in **built-in mode**: illustrative demo AQI, rule-based guidance, nothing sent anywhere. You can also open `public/index.html` directly in a browser for this offline mode (AI and live AQI need the server).
 
 ### Enable the AI assistant
