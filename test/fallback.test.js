@@ -261,6 +261,18 @@ test('HTTP: rate limiting returns 429 with Retry-After', async () => {
   });
 });
 
+test('HTTP: an empty forwarded address uses the socket address for rate limiting', async () => {
+  await withServer({ TRUST_PROXY: 'true', RATE_LIMIT_PER_MINUTE: '1' }, {}, async (base) => {
+    const first = await post(base, { mode: 'plan', profile }, {
+      'content-type': 'application/json',
+      'x-forwarded-for': ' , 203.0.113.1',
+    });
+    assert.equal(first.status, 200);
+    const second = await post(base, { mode: 'plan', profile });
+    assert.equal(second.status, 429);
+  });
+});
+
 test('HTTP: AI outage is still a 200 with a labelled fallback', async () => {
   const { fetchImpl } = recorder(() => ({ ok: false, status: 503, json: async () => ({}) }));
   await withServer({ ANTHROPIC_API_KEY: KEY }, { fetchImpl }, async (base) => {

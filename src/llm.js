@@ -18,7 +18,10 @@ Rules:
 7. Use plain, kind, short wording. Every action must be concrete and doable today.`;
 
 class LlmError extends Error {
-  constructor(kind) { super(kind); this.kind = kind; }
+  constructor(kind) {
+    super(kind);
+    this.kind = kind;
+  }
 }
 
 function buildRequest(config, { mode, question, context, schema }) {
@@ -41,9 +44,27 @@ function buildGeminiRequest(config, { mode, question, context, schema }) {
     : 'Answer the question in answer (about 90 words at most) and add 0 to 3 relevant recommendations.';
   return {
     system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-    contents: [{ role: 'user', parts: [{ text: JSON.stringify({ task, context, ...(mode === 'ask' ? { question } : {}) }) }] }],
-    generationConfig: { temperature: 0.3, maxOutputTokens: 1500, responseMimeType: 'application/json', responseJsonSchema: schema },
+    contents: [{
+      role: 'user',
+      parts: [{ text: JSON.stringify({ task, context, ...(mode === 'ask' ? { question } : {}) }) }],
+    }],
+    generationConfig: {
+      temperature: 0.3,
+      maxOutputTokens: 1500,
+      responseMimeType: 'application/json',
+      responseJsonSchema: schema,
+    },
   };
+}
+
+function parseModelText(text, model) {
+  try {
+    const parsed = JSON.parse(text);
+    Object.defineProperty(parsed, '__model', { value: model });
+    return parsed;
+  } catch {
+    throw new LlmError('bad_json');
+  }
 }
 
 async function callModel(config, input, deps = {}) {
@@ -71,33 +92,29 @@ async function callModel(config, input, deps = {}) {
       usedModel = 'gemini-3.5-flash-lite';
       res = await fetchImpl(`${GEMINI_URL}${usedModel}:generateContent`, init);
     }
-  } catch (e) {
-    throw new LlmError(e && e.name === 'TimeoutError' ? 'timeout' : 'network');
+  } catch (error) {
+    throw new LlmError(error && error.name === 'TimeoutError' ? 'timeout' : 'network');
   }
   if (!res.ok) throw new LlmError(`http_${res.status}`); // body intentionally not logged or returned
   let data;
-  try { data = await res.json(); } catch { throw new LlmError('bad_json'); }
+  try {
+    data = await res.json();
+  } catch {
+    throw new LlmError('bad_json');
+  }
   if (isGemini) {
     const candidate = data.candidates && data.candidates[0];
     if (candidate && candidate.finishReason === 'SAFETY') throw new LlmError('refusal');
     if (candidate && candidate.finishReason === 'MAX_TOKENS') throw new LlmError('truncated');
     const part = candidate && candidate.content && candidate.content.parts && candidate.content.parts.find((b) => b && typeof b.text === 'string');
     if (!part) throw new LlmError('no_text');
-    try {
-      const parsed = JSON.parse(part.text);
-      Object.defineProperty(parsed, '__model', { value: usedModel });
-      return parsed;
-    } catch { throw new LlmError('bad_json'); }
+    return parseModelText(part.text, usedModel);
   }
   if (data.stop_reason === 'refusal') throw new LlmError('refusal');
   if (data.stop_reason === 'max_tokens') throw new LlmError('truncated');
   const block = Array.isArray(data.content) && data.content.find((b) => b && b.type === 'text');
   if (!block || typeof block.text !== 'string') throw new LlmError('no_text');
-  try {
-    const parsed = JSON.parse(block.text);
-    Object.defineProperty(parsed, '__model', { value: usedModel });
-    return parsed;
-  } catch { throw new LlmError('bad_json'); }
+  return parseModelText(block.text, usedModel);
 }
 
 module.exports = { callModel, buildRequest, buildGeminiRequest, LlmError, SYSTEM_PROMPT, API_URL, GEMINI_URL };

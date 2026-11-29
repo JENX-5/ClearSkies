@@ -28,11 +28,16 @@
   /* ---------- Helpers ---------- */
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs || {})) {
-      if (v === false || v === null || v === undefined) continue;
-      if (k === 'class') el.className = v; else if (k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+    for (const [name, value] of Object.entries(attrs || {})) {
+      if (value === false || value === null || value === undefined) continue;
+      if (name === 'class') el.className = value;
+      else if (name === 'text') el.textContent = value;
+      else el.setAttribute(name, value === true ? '' : value);
     }
-    for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    for (const kid of kids.flat()) {
+      if (kid === null || kid === undefined || kid === false) continue;
+      el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    }
     return el;
   }
   const announce = (msg) => { const s = $('liveStatus'); s.textContent = ''; setTimeout(() => { s.textContent = msg; }, 50); };
@@ -187,7 +192,7 @@
         h('p', { text: `${r.reason} Tailored to ${state.profile.city}, ${core.CARE_SENTENCE[state.profile.care]}, and a ${L.routine[state.profile.routine].toLowerCase()} routine.` }),
         r.notes && r.notes.length ? h('ul', {}, r.notes.map((n) => h('li', { text: n }))) : null,
         h('p', { class: 'fine', text: 'This is general guidance, not a health prediction.' })) : null);
-    const btn = h('button', { type: 'button', class: `done-button${isDone ? ' done' : ''}`, 'aria-pressed': String(isDone), 'aria-label': `${r.action}: mark as done`, text: isDone ? '✓ Done' : '+ Plan' });
+    const btn = h('button', { type: 'button', class: `done-button${isDone ? ' done' : ''}`, 'aria-pressed': String(isDone), 'aria-label': `${r.action}: ${isDone ? 'remove from completed actions' : 'mark as done'}`, text: isDone ? '✓ Done' : '+ Plan' });
     btn.addEventListener('click', () => { syncDoneDay(); if (state.done.has(key)) state.done.delete(key); else state.done.add(key); saveDone(); renderCards(); renderImpact(); });
     return h('li', { class: 'rec-card', 'data-index': index }, h('div', { class: 'rec-icon', 'aria-hidden': 'true', text: r.icon || '✳' }), body, btn);
   }
@@ -243,7 +248,7 @@
     $('safetyNote').textContent = core.SAFETY_NOTE;
   }
 
-  function showAnswer(res, mode) {
+  function showAnswer(res) {
     const box = $('answer'); box.hidden = false; box.removeAttribute('aria-busy');
     const label = res.source === 'ai' ? `AI-generated${res.model ? ` · ${res.model}` : ''}`
       : res.urgent ? 'Safety information' : `Built-in guidance${res.fallbackReason && res.fallbackReason !== 'not_configured' && state.caps.ai ? ` — ${FALLBACK_TEXT[res.fallbackReason] || ''}` : ''}`;
@@ -257,7 +262,6 @@
         r.safety_caveat ? h('span', { class: 'caveat' }, h('strong', { text: 'Safety note: ' }), r.safety_caveat) : null))) : null,
       res.result.caveat ? h('p', { class: 'caveat', text: res.result.caveat }) : null,
       h('p', { class: 'fine', text: core.SAFETY_NOTE }));
-    void mode;
   }
 
   /* ---------- Profile dialog ---------- */
@@ -321,7 +325,7 @@
     let res;
     if (state.caps.ai) res = await askAssistant('ask', q);
     else { const result = core.localAnswer(q, ctx()); res = { source: 'local', fallbackReason: 'not_configured', result, urgent: Boolean(result.urgent) }; }
-    showAnswer(res, 'ask');
+    showAnswer(res);
     state.busy = false; btn.disabled = false;
   });
   document.querySelectorAll('[data-prompt]').forEach((b) => b.addEventListener('click', () => { const i = $('question'); i.value = b.dataset.prompt; i.focus(); }));
