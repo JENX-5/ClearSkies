@@ -14,7 +14,6 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)
 button,select,input{font-family:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #1d5fa8;outline-offset:2px}
-main:focus{outline:none}
 
 /* Top bar */
 .topbar{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 max(calc((100% - 1120px)/2),5vw);background:#fff;border-bottom:1px solid #e8ece6;position:sticky;top:0;z-index:4}
@@ -96,7 +95,7 @@ main{max-width:1120px;margin:auto;padding:0 0 24px}
 .cost-label{background:#f1f2ef;color:#4a5750}
 .caveat{font-size:13.5px!important;color:#5b4631!important;background:#fbf5ea;border-radius:8px;padding:8px 10px;margin:0 0 8px!important}
 .why{font-size:14px;color:#4a5750}
-.why summary{cursor:pointer;color:#245b86;font-weight:600;min-height:32px;display:inline-flex;align-items:center}
+.why summary{cursor:pointer;color:#245b86;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .why ul{margin:0 0 8px;padding-left:18px;font-size:14px}
 .fine{font-size:13px!important;color:var(--muted)!important}
 .done-button{position:absolute;right:13px;top:12px;border:1px solid #cfd8cc;border-radius:22px;background:#fff;color:#44504a;padding:0 14px;font:600 13.5px var(--sans);min-height:44px;min-width:76px}
@@ -106,7 +105,7 @@ main{max-width:1120px;margin:auto;padding:0 0 24px}
 .ask-card{margin:30px 0 47px;background:#eaf1e5;border-radius:16px;padding:24px 27px;display:flex;gap:17px;position:relative;overflow:hidden}
 .ask-spark{width:36px;height:36px;border-radius:10px;background:#d5e5cb;color:#3f6a3e;display:grid;place-items:center;flex-shrink:0}
 .ask-content{position:relative;z-index:1;max-width:640px;flex:1;min-width:0}
-.ask-content h3{font:600 20px var(--serif);margin:0 0 5px}
+.ask-content h2{font:600 20px var(--serif);margin:0 0 5px}
 .ask-content>p{font-size:15px;color:#4a5750;margin:0 0 13px}
 .prompt-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .prompt-chips button{border:1px solid #c3d2bd;border-radius:30px;background:#f8faf6;color:#3f5a42;padding:0 14px;font:14px var(--sans);min-height:44px}
@@ -117,6 +116,8 @@ main{max-width:1120px;margin:auto;padding:0 0 24px}
 .ask-content form button{border:0;background:var(--green-dark);color:#fff;padding:0 16px;border-radius:8px;font:600 15px var(--sans);min-height:44px}
 .ask-content form button:disabled{opacity:.7;cursor:progress}
 .hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.form-error{font-size:14px;color:#8a4a2b;margin:8px 0 0;font-weight:600}
+.ask-content input[aria-invalid="true"]{text-decoration:underline;text-decoration-color:#8a4a2b;text-underline-offset:5px}
 .answer{max-width:560px;padding:14px 16px;margin-top:12px;background:#fff;border-radius:10px;color:#37443d;font-size:15px;line-height:1.6}
 .answer .answer-text{margin:10px 0}
 .answer-recs{padding-left:18px;margin:0 0 10px}
@@ -138,7 +139,7 @@ main{max-width:1120px;margin:auto;padding:0 0 24px}
 /* Community, safety, footer */
 .community{background:#fff;border:1px solid #e8ece6;border-radius:13px;padding:18px 21px;display:flex;align-items:center;gap:14px}
 .community-icon{width:40px;height:40px;background:#eef4eb;color:#4a7043;border-radius:50%;display:grid;place-items:center;font-size:23px;flex-shrink:0}
-.community h3{font:600 16px var(--head);margin:0 0 4px}
+.community h2{font:600 16px var(--head);margin:0 0 4px}
 .community p{font-size:14px;color:#56635b;margin:0;line-height:1.5;max-width:600px}
 .community button{margin-left:auto;flex-shrink:0;background:#f3f6f1;border:1px solid #cfd9ca;border-radius:8px;padding:0 14px;color:#2f5a33;font:600 14px var(--sans);min-height:44px}
 .safety-note{font-size:13.5px;color:var(--muted);margin:22px 0 0;padding:0 4px;line-height:1.6}
@@ -171,7 +172,7 @@ dialog h2{font:500 26px var(--serif);margin:7px 0 18px}
 /* Mobile */
 @media(max-width:620px){
   .topbar{flex-wrap:wrap;padding:0 14px;gap:0}
-  .topbar nav{order:3;width:100%;overflow-x:auto;gap:0;border-top:1px solid #eef1ed;scrollbar-width:none}
+  .topbar nav{order:3;width:100%;overflow-x:auto;gap:0;border-top:1px solid #eef1ed;scrollbar-width:thin}
   .topbar nav a{padding:0 12px;white-space:nowrap;flex-shrink:0}
   .profile-label{display:none}
   html{scroll-padding-top:120px}

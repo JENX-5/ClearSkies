@@ -102,6 +102,7 @@ Review your model provider's data-retention terms before deploying for real user
 ## Accessibility and mobile
 
 - Skip link, landmarks, one `h1`, labelled controls, a polite live region for status changes, native `<dialog>` focus handling, `aria-pressed` toggles, native `<details>` for "Why this?".
+- Keyboard focus stays on a completed-action control when cards refresh; dialog focus returns to its opener. Question errors are visible, announced, and linked to the input. Section headings follow a consistent hierarchy.
 - Text is 12.5–16px and above (was 9–11px); touch targets are at least 44px; form fields use 16px to avoid iOS zoom; colour pairs were checked against WCAG AA contrast; visible focus rings; reduced-motion and forced-colors support.
 - The main navigation, previously hidden on phones, is now a scrollable row. The layout stacks on narrow screens and dialogs scroll.
 - Source and status are always text (not colour alone), and the AQI meter has a text alternative.

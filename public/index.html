@@ -16,7 +16,7 @@
   <header class="topbar">
     <a class="brand" href="#today" aria-label="ClearSkies home"><span class="brand-mark" aria-hidden="true">✳</span> clear<span>skies</span></a>
     <nav aria-label="Main navigation"><a href="#today" aria-current="true">Your day</a><a href="#plan">Recommendations</a><a href="#ask">Ask</a><a href="#impact">Your impact</a></nav>
-    <button class="profile" id="profileButton" type="button"><span class="avatar" aria-hidden="true">A</span><span class="profile-label">My household</span><span class="sr-only">— edit household profile</span><span aria-hidden="true">⌄</span></button>
+    <button class="profile" id="profileButton" type="button" aria-label="Edit household profile"><span class="avatar" aria-hidden="true">A</span><span class="profile-label">My household</span><span aria-hidden="true">⌄</span></button>
   </header>
 
   <main id="main" tabindex="-1">
@@ -27,7 +27,7 @@
         <p>Small, thoughtful shifts can make a hard air day feel more manageable. Let’s make a plan that fits your family.</p>
         <button class="location" id="locationButton" type="button"><span aria-hidden="true">⌖</span><span id="locationLabel">New Delhi, India</span><span class="location-edit">Change</span><span class="sr-only">location</span></button>
       </div>
-      <div class="air-card" aria-labelledby="airHeading">
+      <div class="air-card" role="group" aria-labelledby="airHeading">
         <div class="air-top"><span id="airHeading">ILLUSTRATIVE OUTDOOR AIR</span></div>
         <div class="air-main"><div class="aqi-number" id="aqiNumber">286</div><div><div class="air-status" id="aqiStatus">Very unhealthy</div><div class="air-sub" id="aqiSub">US AQI · illustrative demo</div></div></div>
         <div class="meter" role="img" id="meter" aria-label="Position on a scale from Good to Hazardous"><span id="meterFill"></span></div>
@@ -60,15 +60,16 @@
     <section class="ask-card" id="ask" aria-labelledby="askTitle">
       <div class="ask-spark" aria-hidden="true">✳</div>
       <div class="ask-content">
-        <h3 id="askTitle">Have a specific worry?</h3>
+        <h2 id="askTitle">Have a specific worry?</h2>
         <p>Ask about your day and we’ll shape the plan around it.</p>
         <div class="prompt-chips" role="group" aria-label="Example questions"><button type="button" data-prompt="My child has outdoor sports after school">Outdoor sports today</button><button type="button" data-prompt="We don't have an air purifier. What can we do?">No air purifier</button><button type="button" data-prompt="How can I reduce smoke exposure while cooking?">Cooking at home</button><button type="button" data-prompt="What lower-emission commute choices fit our household today?">Lower-emission commute</button></div>
         <form id="askForm">
           <label class="sr-only" for="question">Ask ClearSkies a question</label>
-          <input id="question" name="question" placeholder="Ask ClearSkies anything…" autocomplete="off" maxlength="500" enterkeyhint="send" aria-describedby="askHint">
+          <input id="question" name="question" placeholder="Ask ClearSkies anything…" autocomplete="off" maxlength="500" enterkeyhint="send" aria-describedby="askHint questionError">
           <button type="submit" id="askButton">Ask <span aria-hidden="true">↑</span></button>
         </form>
         <p class="hint" id="askHint">Please don’t include names, addresses or medical details.</p>
+        <p class="form-error" id="questionError" role="alert" hidden></p>
         <div id="answer" class="answer" aria-live="polite" aria-atomic="false" hidden></div>
       </div>
       <div class="leaf-art" aria-hidden="true">❋</div>
@@ -81,7 +82,7 @@
 
     <section class="community" aria-labelledby="communityTitle">
       <div class="community-icon" aria-hidden="true">◎</div>
-      <div><h3 id="communityTitle">Better air is a neighborhood effort.</h3><p>Share a practical tip with your building or school community. One changed trip or shared clean-air room can help more than one household.</p></div>
+      <div><h2 id="communityTitle">Better air is a neighborhood effort.</h2><p>Share a practical tip with your building or school community. One changed trip or shared clean-air room can help more than one household.</p></div>
       <button id="shareTip" type="button">Copy a community tip <span aria-hidden="true">↗</span></button>
     </section>
 
@@ -94,7 +95,7 @@
 
   <dialog id="profileDialog" aria-labelledby="profileTitle">
     <form method="dialog" id="profileForm">
-      <div class="dialog-head"><div><div class="eyebrow muted">YOUR HOUSEHOLD</div><h2 id="profileTitle">Make this plan yours.</h2></div><button class="close" value="cancel" aria-label="Close">×</button></div>
+      <div class="dialog-head"><div><div class="eyebrow muted">YOUR HOUSEHOLD</div><h2 id="profileTitle">Make this plan yours.</h2></div><button class="close" value="cancel" aria-label="Close household profile">×</button></div>
       <label>Your city<select id="citySelect"></select></label>
       <label>Household size<select id="sizeSelect"></select></label>
       <label>Who needs extra care?<select id="careSelect"></select></label>
@@ -111,7 +112,7 @@
 
   <dialog id="aboutDialog" aria-labelledby="aboutTitle">
     <form method="dialog">
-      <div class="dialog-head"><div><div class="eyebrow muted">CLEAR, CAREFUL GUIDANCE</div><h2 id="aboutTitle">How your plan comes together</h2></div><button class="close" value="cancel" aria-label="Close">×</button></div>
+      <div class="dialog-head"><div><div class="eyebrow muted">CLEAR, CAREFUL GUIDANCE</div><h2 id="aboutTitle">How your plan comes together</h2></div><button class="close" value="cancel" aria-label="Close recommendation explanation">×</button></div>
       <p>Built-in guidance ranks a library of practical actions using your household details, routine, travel, indoor setup, budget, and the outdoor air reading shown. Every card shows why it was suggested.</p>
       <p id="aboutAi"></p>
       <p id="aboutAir"></p>

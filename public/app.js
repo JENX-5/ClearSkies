@@ -193,7 +193,15 @@
         r.notes && r.notes.length ? h('ul', {}, r.notes.map((n) => h('li', { text: n }))) : null,
         h('p', { class: 'fine', text: 'This is general guidance, not a health prediction.' })) : null);
     const btn = h('button', { type: 'button', class: `done-button${isDone ? ' done' : ''}`, 'aria-pressed': String(isDone), 'aria-label': `${r.action}: ${isDone ? 'remove from completed actions' : 'mark as done'}`, text: isDone ? '✓ Done' : '+ Plan' });
-    btn.addEventListener('click', () => { syncDoneDay(); if (state.done.has(key)) state.done.delete(key); else state.done.add(key); saveDone(); renderCards(); renderImpact(); });
+    btn.addEventListener('click', () => {
+      syncDoneDay();
+      if (state.done.has(key)) state.done.delete(key);
+      else state.done.add(key);
+      saveDone();
+      renderCards();
+      renderImpact();
+      $('recommendations').querySelectorAll('.done-button')[index]?.focus();
+    });
     return h('li', { class: 'rec-card', 'data-index': index }, h('div', { class: 'rec-icon', 'aria-hidden': 'true', text: r.icon || '✳' }), body, btn);
   }
 
@@ -315,11 +323,30 @@
     $('planStatus').textContent = res.source === 'ai' ? 'Plan updated with AI-generated recommendations.' : `Showing built-in guidance because ${FALLBACK_TEXT[res.fallbackReason] || 'AI was not used'}.`;
   });
 
+  function clearQuestionError() {
+    $('questionError').textContent = '';
+    $('questionError').hidden = true;
+    $('question').removeAttribute('aria-invalid');
+  }
+
+  function showQuestionError(message) {
+    const input = $('question');
+    const error = $('questionError');
+    error.hidden = false;
+    error.textContent = message;
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  }
+
+  $('question').addEventListener('input', clearQuestionError);
+
   $('askForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = $('question'); const q = core.sanitizeText(input.value);
-    if (!q || state.busy) { if (!q) input.focus(); return; }
-    if (q.length > core.LIMITS.question) { showAnswer({ source: 'local', result: { answer: `Please keep your question under ${core.LIMITS.question} characters.`, recommendations: [], caveat: '' } }); return; }
+    if (!q) return showQuestionError('Enter a question before asking.');
+    if (q.length > core.LIMITS.question) return showQuestionError(`Keep your question under ${core.LIMITS.question} characters.`);
+    if (state.busy) return;
+    clearQuestionError();
     state.busy = true; const btn = $('askButton'); btn.disabled = true;
     const box = $('answer'); box.hidden = false; box.setAttribute('aria-busy', 'true'); box.textContent = state.caps.ai ? 'Thinking…' : '';
     let res;
@@ -328,7 +355,12 @@
     showAnswer(res);
     state.busy = false; btn.disabled = false;
   });
-  document.querySelectorAll('[data-prompt]').forEach((b) => b.addEventListener('click', () => { const i = $('question'); i.value = b.dataset.prompt; i.focus(); }));
+  document.querySelectorAll('[data-prompt]').forEach((b) => b.addEventListener('click', () => {
+    const input = $('question');
+    input.value = b.dataset.prompt;
+    clearQuestionError();
+    input.focus();
+  }));
 
   $('shareTip').addEventListener('click', async () => {
     const text = 'Winter smog tip: check local air readings before outdoor activity, ventilate cooking smoke outside, and consider sharing school rides to reduce solo trips. Small neighborhood choices add up.';
