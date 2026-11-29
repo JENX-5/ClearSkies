@@ -110,6 +110,7 @@ const failures = [
   ['upstream 429', () => ({ ok: false, status: 429, json: async () => ({}) }), 'unavailable'],
   ['network error', () => { throw new TypeError('fetch failed'); }, 'unavailable'],
   ['timeout', () => { const e = new Error('t'); e.name = 'TimeoutError'; throw e; }, 'unavailable'],
+  ['invalid provider JSON body', () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('invalid JSON'); } }), 'invalid_response'],
   ['non-JSON model text', () => ({ ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Sure! Here you go' }] }) }), 'invalid_response'],
   ['no text block', () => ({ ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [] }) }), 'invalid_response'],
   ['truncated output', () => anthropicReply(goodModelJson(), { stop_reason: 'max_tokens' }), 'invalid_response'],
@@ -316,6 +317,14 @@ test('HTTP: static files are served with security headers; secrets and traversal
       assert.equal(home.status, 200);
       assert.match(home.headers.get('content-security-policy'), /default-src 'self'/);
       assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
+      const head = await fetch(base, { method: 'HEAD' });
+      assert.equal(head.status, 200);
+      assert.match(head.headers.get('content-type'), /text\/html/);
+      assert.equal((await head.text()).length, 0);
+      const wrongMethod = await fetch(base, { method: 'POST' });
+      assert.equal(wrongMethod.status, 405);
+      assert.equal(wrongMethod.headers.get('allow'), 'GET, HEAD');
+      assert.equal((await fetch(`${base}/%`)).status, 400);
       for (const p of ['/.env', '/.env.test-probe', '/server.js', '/package.json', '/src/config.js', '/../server.js', '/%2e%2e/server.js', '/..%2f..%2fetc/passwd', '/public/../server.js']) {
         const r = await fetch(base + p);
         assert.ok(r.status === 404 || r.status === 400, `${p} -> ${r.status}`);

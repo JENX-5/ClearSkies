@@ -18,7 +18,7 @@ test('Vercel config serves the static frontend from public', () => {
   assert.ok(fs.existsSync(path.join(__dirname, '..', config.outputDirectory, 'index.html')));
 });
 
-test('Vercel function entry points route config and assistant requests', async () => {
+test('Vercel function entry points route config, assistant, and AQI requests', async () => {
   await withFunction(require('../api/config.js'), async (base) => {
     const response = await fetch(`${base}/anything`);
     assert.equal(response.status, 200);
@@ -28,5 +28,16 @@ test('Vercel function entry points route config and assistant requests', async (
     const response = await fetch(`${base}/anything`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     assert.equal(response.status, 400);
     assert.equal((await response.json()).error.code, 'invalid_request');
+  });
+  await withFunction(require('../api/aqi.js'), async (base) => {
+    const response = await fetch(`${base}/anything?city=${encodeURIComponent('London, UK')}`);
+    assert.equal(response.status, 200);
+    const air = await response.json();
+    assert.equal(air.status, 'demo');
+    assert.equal(air.source.name, 'Illustrative demo scenario');
+
+    const invalid = await fetch(`${base}/anything?city=Atlantis`);
+    assert.equal(invalid.status, 400);
+    assert.equal((await invalid.json()).error.code, 'invalid_city');
   });
 });

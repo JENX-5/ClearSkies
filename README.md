@@ -114,6 +114,11 @@ Review your model provider's data-retention terms before deploying for real user
 - `test/ranking.test.js`: AQI bands, determinism, budget and purifier eligibility, travel/cooking/care tailoring, stale or missing readings.
 - `test/validation.test.js`: request validation (enums, unknown fields, size), model-context minimisation, response schema and validator (unsafe claims, invented readings, structure), urgent-symptom detection.
 - `test/fallback.test.js`: no-key fallback, request shape sent to the model, every failure mode (HTTP errors, timeout, refusal, truncation, bad JSON, unsafe content) falling back with a label, AQI fresh/stale/unavailable/cached, HTTP errors (400/405/413/415/429), static-file and secret-exposure checks.
+- `test/ratelimit.test.js`: per-client limits, retry timing, and reset at the next window.
+- `test/config.test.js`: `.env` parsing, host-environment precedence, and a missing file.
+- `test/vercel.test.js`: Vercel configuration and all three API function entry points.
+
+GitHub Actions runs the suite on pushes and pull requests with Node 20 and 24.
 
 ## Code map
 
