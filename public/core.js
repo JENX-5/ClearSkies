@@ -304,17 +304,16 @@
     return { answer, recommendations: pick(ids).slice(0, LIMITS.maxAskRecs), caveat: '' };
   }
 
-  function impactTiles(profileIn) {
+  function impactTiles(profileIn, doneIds = [], air = null) {
     const p = normalizeProfile(profileIn);
-    const size = Number(p.size);
-    const hasTrips = p.routine !== 'outdoor';
-    const trips = hasTrips ? `${Math.max(1, Math.ceil(size / 3))} shared trip${size > 3 ? 's' : ''}` : 'A cleaner shared commute';
-    return [
-      ['1 room', 'Focus filtration where it can help most.'],
-      [trips, 'If it replaces separate solo journeys.'],
-      ['Less time', 'Move strenuous activity away from peak readings.'],
-      ['Shared', 'One school or building tip can reach neighbors.'],
-    ];
+    const completed = [...doneIds].filter((id) => Object.prototype.hasOwnProperty.call(ACTION_BY_ID, id));
+    const actions = completed.length
+      ? completed.map((id) => ACTION_BY_ID[id])
+      : rankActions({ ...p, air: air || demoAir(p.city) }, { limit: 4 }).map((item) => item.action);
+    return actions.slice(0, 4).map((action) => [
+      `${completed.length ? 'Done' : 'Consider'}: ${action.title}`,
+      `${DIRECTIONS[action.direction]}. ${action.reason}`,
+    ]);
   }
 
   /* ---------- Input validation ---------- */

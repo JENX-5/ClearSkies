@@ -33,10 +33,14 @@ function createApp(config, deps = {}) {
     return new Promise((resolve, reject) => {
       const declared = Number(req.headers['content-length']);
       if (declared > config.maxBodyBytes) return reject(Object.assign(new Error('too_large'), { status: 413 }));
-      const chunks = []; let size = 0;
+      const chunks = []; let size = 0; let tooLarge = false;
       req.on('data', (c) => {
+        if (tooLarge) return;
         size += c.length;
-        if (size > config.maxBodyBytes) { req.destroy(); return reject(Object.assign(new Error('too_large'), { status: 413 })); }
+        if (size > config.maxBodyBytes) {
+          tooLarge = true;
+          return reject(Object.assign(new Error('too_large'), { status: 413 }));
+        }
         chunks.push(c);
       });
       req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));

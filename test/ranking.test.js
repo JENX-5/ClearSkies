@@ -84,10 +84,15 @@ test('invalid profile values fall back to defaults instead of breaking ranking',
   assert.ok(core.rankActions({ city: 'Atlantis', air: demo(100) }).length > 0);
 });
 
-test('impactTiles preserves original behaviour', () => {
-  assert.equal(core.impactTiles({ ...base, size: '4', routine: 'commute' })[1][0], '2 shared trips');
-  assert.equal(core.impactTiles({ ...base, size: '1', routine: 'commute' })[1][0], '1 shared trip');
-  assert.equal(core.impactTiles({ ...base, routine: 'outdoor' })[1][0], 'A cleaner shared commute');
+test('impactTiles explains relevant actions and completed choices without invented totals', () => {
+  const suggested = core.impactTiles(base, [], demo(286));
+  assert.equal(suggested.length, 4);
+  assert.match(suggested[0][0], /^Consider: /);
+  assert.ok(suggested.every((tile) => /Likely|Shared|Helps|Effect uncertain/.test(tile[1])));
+  const completed = core.impactTiles(base, new Set(['combine_trips']), demo(286));
+  assert.equal(completed.length, 1);
+  assert.match(completed[0][0], /^Done: Combine trips/);
+  assert.match(completed[0][1], /Fewer separate vehicle trips/);
 });
 
 test('owning a purifier during a high-AQI day puts "run your purifier" in the top four', () => {

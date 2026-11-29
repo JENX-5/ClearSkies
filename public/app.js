@@ -183,7 +183,7 @@
         r.notes && r.notes.length ? h('ul', {}, r.notes.map((n) => h('li', { text: n }))) : null,
         h('p', { class: 'fine', text: 'This is general guidance, not a health prediction.' })) : null);
     const btn = h('button', { type: 'button', class: `done-button${isDone ? ' done' : ''}`, 'aria-pressed': String(isDone), 'aria-label': `${r.action}: mark as done`, text: isDone ? '✓ Done' : '+ Plan' });
-    btn.addEventListener('click', () => { if (state.done.has(key)) state.done.delete(key); else state.done.add(key); saveDone(); renderCards(); });
+    btn.addEventListener('click', () => { if (state.done.has(key)) state.done.delete(key); else state.done.add(key); saveDone(); renderCards(); renderImpact(); });
     return h('li', { class: 'rec-card', 'data-index': index }, h('div', { class: 'rec-icon', 'aria-hidden': 'true', text: r.icon || '✳' }), body, btn);
   }
 
@@ -219,7 +219,7 @@
   }
 
   function renderImpact() {
-    $('impactGrid').replaceChildren(...core.impactTiles(state.profile).map(([v, p]) => h('li', { class: 'impact-tile' }, h('div', { class: 'impact-value', text: v }), h('p', { text: p }))));
+    $('impactGrid').replaceChildren(...core.impactTiles(state.profile, state.done, state.air).map(([v, p]) => h('li', { class: 'impact-tile' }, h('div', { class: 'impact-value', text: v }), h('p', { text: p }))));
   }
 
   function renderAbout() {

@@ -129,7 +129,7 @@ main{max-width:1120px;margin:auto;padding:0 0 24px}
 .impact-section>div:first-child>p{max-width:320px;line-height:1.6}
 .impact-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .impact-tile{background:#fff;border:1px solid #e8ece6;border-radius:12px;padding:14px}
-.impact-value{font:700 23px var(--head);color:#3f6a3e;letter-spacing:-1px}
+.impact-value{font:700 16px/1.35 var(--head);color:#3f6a3e}
 .impact-tile:nth-child(2) .impact-value{color:#8a5a2c}
 .impact-tile:nth-child(3) .impact-value{color:#456278}
 .impact-tile:nth-child(4) .impact-value{color:#6a548a}

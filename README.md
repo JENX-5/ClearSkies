@@ -9,6 +9,7 @@ Primary persona: a caregiver coordinating school and work travel for a household
 - **Server-side AI endpoint** (`POST /api/assistant`) for questions and personalised daily plans, using Gemini (preferred) or Anthropic with schema-constrained JSON output. API keys stay on the server.
 - **Structured, validated recommendations**: each has an *action*, *reason*, *expected direction of impact*, *safety caveat*, cost and time of day. Replies are validated on the server and re-checked in the browser before display.
 - **Built-in guidance remains** (ranked rules + templated answers) and is clearly labelled whenever it is what you are seeing: no model configured, offline, service error, or a reply that failed checks.
+- **Choice-specific impact**: the impact section explains the likely effect and reason for the current recommended actions, then shows completed library actions when marked done. It never claims to measure an AQI change.
 - **Optional live air quality** from the Open-Meteo Air Quality API, with source, update time, and explicit *out of date* / *unavailable* states. Off by default; otherwise the original **illustrative demo** label is kept.
 - Accessibility and mobile improvements (see below), more household inputs, and an automated test suite.
 

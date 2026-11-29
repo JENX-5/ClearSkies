@@ -236,6 +236,15 @@ test('HTTP: input validation, content-type, size and method errors', async () =>
     assert.equal((await post(base, { mode: 'plan', profile }, { 'content-type': 'text/plain' })).status, 415);
     const big = await post(base, { mode: 'ask', question: 'a'.repeat(5000), profile });
     assert.equal(big.status, 413);
+    const chunks = new ReadableStream({ start(controller) {
+      controller.enqueue(Buffer.alloc(600));
+      controller.enqueue(Buffer.alloc(600));
+      controller.close();
+    } });
+    const streamed = await fetch(`${base}/api/assistant`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: chunks, duplex: 'half',
+    });
+    assert.equal(streamed.status, 413);
     assert.equal((await fetch(`${base}/api/assistant`)).status, 405);
     assert.equal((await fetch(`${base}/api/nope`)).status, 404);
     const bad = await (await post(base, { mode: 'plan', profile: { ...profile, city: 'x' } })).json();
