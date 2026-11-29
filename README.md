@@ -72,7 +72,7 @@ Set `ENABLE_LIVE_AQI=true`. Read the [Open-Meteo terms](https://open-meteo.com/e
 
 ### Context minimisation
 
-The model receives only: city name, household size, extra-care category, routine, travel mode, purifier yes/no, cooking fuel, budget, the air status (and an AQI number only when it is a fresh live reading), a short list of candidate actions, and, for questions, the question text. No account, name, address, precise location, IP address or browser data is collected or forwarded. Free text is limited to the question (500 characters, control characters stripped); the UI asks people not to include personal or medical details.
+The model receives only: city name, household size, extra-care category, routine, travel mode, purifier yes/no, cooking fuel, budget, the air status (and an AQI number only when it is a fresh live reading), a short list of candidate actions, and, for questions, the question text. The app does not ask for names, street addresses or precise coordinates, and does not send client IP addresses or browser storage to the AI provider. The server sees a network address for HTTP requests, uses it in memory for assistant rate limiting, and does not log it. Free text is limited to the question (500 characters, control characters stripped); the UI asks people not to include personal or medical details.
 
 ### Air-quality data
 
@@ -84,10 +84,11 @@ The model receives only: city name, household size, extra-care category, routine
 
 | Data | Where it goes |
 |---|---|
-| Household selections, "done" ticks | Browser local storage only. Completed actions reset on a new local calendar day. "Clear data saved in this browser" removes them. |
+| Household selections, "done" ticks | Saved in browser local storage, with no persistent server copy. Completed actions are never sent to the server, reset on a new local calendar day, and can be cleared with "Clear data saved in this browser". |
+| Selected city for optional live AQI | Sent to this app's server when live AQI is enabled; the server uses fixed city coordinates to request modelled air data from Open-Meteo. |
 | Selections + question | Sent to the ClearSkies server **only** when you use *Personalize with AI* or ask a question **and** a model is configured. The server forwards the minimal context above to the selected provider. With no model configured, questions are answered in the browser and nothing is sent. |
 | Server logs | Method, path, status and duration only. No bodies, questions, query strings or IP addresses. |
-| Storage | The server stores nothing. The AQI cache holds city → reading in memory. |
+| Storage | No persistent server storage. The AQI cache holds city → reading in memory, and the rate limiter holds client network addresses and counts in memory. Neither is written to logs or a database. |
 | Secrets | Read from environment variables on the server. Static files are served only from `public/`; dotfiles and source are not reachable. A test asserts no key material appears in browser-delivered files. |
 
 Review your model provider's data-retention terms before deploying for real users.
