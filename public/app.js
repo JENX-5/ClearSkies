@@ -222,7 +222,12 @@
       /* network error or timeout */
     }
     if (payload) {
-      const checked = core.validateAssistantResult(payload.result, { mode, strictText: false });
+      const air = payload.air ? safeAir(payload.air) : null;
+      const checked = core.validateAssistantResult(payload.result, {
+        mode,
+        strictText: payload.source === 'ai',
+        allowedAqi: air?.status === 'live' ? [air.aqi] : [],
+      });
       if (checked.ok) {
         return {
           source: payload.source,
@@ -230,7 +235,7 @@
           fallbackReason: payload.fallbackReason || null,
           result: checked.value,
           urgent: payload.fallbackReason === 'urgent_safety',
-          air: payload.air ? safeAir(payload.air) : null,
+          air,
         };
       }
       failure = 'invalid_response';

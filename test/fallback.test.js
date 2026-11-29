@@ -388,6 +388,27 @@ test('live AQI: results are cached and a cached value ages into "stale" if the p
   assert.equal(later.status, 'stale');
 });
 
+test('live AQI: simultaneous requests for one city share a provider call', async () => {
+  let releaseFetch;
+  const upstream = new Promise((resolve) => {
+    releaseFetch = resolve;
+  });
+  const { calls, fetchImpl } = recorder(() => upstream);
+  const svc = createAirService(cfg({ ENABLE_LIVE_AQI: 'true' }), {
+    fetchImpl,
+    now: () => NOW,
+  });
+
+  const first = svc.getAir('London, UK');
+  const second = svc.getAir('London, UK');
+  assert.equal(calls.length, 1);
+  releaseFetch(omReply(100, nowSec));
+  const [a, b] = await Promise.all([first, second]);
+  assert.equal(a.status, 'live');
+  assert.equal(b.status, 'live');
+  assert.equal(a.aqi, b.aqi);
+});
+
 /* ---------- HTTP layer ---------- */
 
 async function withServer(env, deps, fn) {

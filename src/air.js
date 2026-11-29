@@ -20,6 +20,7 @@ function createAirService(config, deps = {}) {
   const fetchImpl = deps.fetchImpl || globalThis.fetch;
   const now = deps.now || (() => Date.now());
   const cache = new Map(); // city -> { fetchedAt, reading:{aqi, time} }
+  const inflight = new Map(); // city -> one shared provider request
 
   async function fetchReading(city) {
     const c = core.CITIES[city];
@@ -78,9 +79,18 @@ function createAirService(config, deps = {}) {
     if (!config.enableLiveAqi) return core.demoAir(city);
     const hit = cache.get(city);
     if (hit && now() - hit.fetchedAt < config.aqiCacheMinutes * 60000) return classify(hit.reading);
+    let request = inflight.get(city);
+    if (!request) {
+      request = fetchReading(city)
+        .then((reading) => {
+          cache.set(city, { fetchedAt: now(), reading });
+          return reading;
+        })
+        .finally(() => inflight.delete(city));
+      inflight.set(city, request);
+    }
     try {
-      const reading = await fetchReading(city);
-      cache.set(city, { fetchedAt: now(), reading });
+      const reading = await request;
       return classify(reading);
     } catch {
       if (hit) return classify(hit.reading); // old reading is re-classified and will be marked stale by age

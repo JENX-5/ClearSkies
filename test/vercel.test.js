@@ -19,6 +19,12 @@ test('Vercel config serves the static frontend from public', () => {
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
   assert.equal(config.outputDirectory, 'public');
   assert.ok(fs.existsSync(path.join(__dirname, '..', config.outputDirectory, 'index.html')));
+  const headers = Object.fromEntries(
+    config.headers[0].headers.map(({ key, value }) => [key, value]),
+  );
+  assert.match(headers['Content-Security-Policy'], /script-src 'self'/);
+  assert.doesNotMatch(headers['Content-Security-Policy'], /unsafe-inline/);
+  assert.match(headers['Permissions-Policy'], /geolocation=\(\)/);
 });
 
 test('Vercel function entry points route config, assistant, and AQI requests', async () => {

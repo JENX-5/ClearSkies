@@ -13,8 +13,8 @@
     "test": "node --test test/*.test.js",
     "test:browser": "node --test browser/*.test.js",
     "lint": "eslint server.js src api public test browser",
-    "format": "prettier --write server.js src api public test browser eslint.config.cjs .prettierrc.json .github/workflows/test.yml package.json",
-    "format:check": "prettier --check server.js src api public test browser eslint.config.cjs .prettierrc.json .github/workflows/test.yml package.json"
+    "format": "prettier --write server.js src api public test browser eslint.config.cjs .prettierrc.json .github/workflows/test.yml package.json vercel.json",
+    "format:check": "prettier --check server.js src api public test browser eslint.config.cjs .prettierrc.json .github/workflows/test.yml package.json vercel.json"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

@@ -192,6 +192,37 @@ test('AI plan and question render validated server responses', async () => {
   }
 });
 
+test('unsafe AI text is rejected by the browser before display', async () => {
+  const page = await browser.newPage();
+  try {
+    await mockConfig(page, { ai: true });
+    await page.route('**/api/assistant', (route) => {
+      const plan = core.localPlan({
+        ...core.DEFAULT_PROFILE,
+        air: core.demoAir('New Delhi, India'),
+      });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          source: 'ai',
+          model: 'test-model',
+          result: { ...plan, answer: 'Take 20 mg of medicine before school.' },
+        }),
+      });
+    });
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Personalize with AI/ }).click();
+    await page.waitForFunction(() =>
+      document.querySelector('#planStatus')?.textContent.includes('did not pass safety checks'),
+    );
+    assert.match(await page.locator('#sourceBadge').textContent(), /Built-in guidance/);
+    assert.doesNotMatch(await page.locator('main').textContent(), /20 mg/);
+  } finally {
+    await page.close();
+  }
+});
+
 test('malformed live AQI never appears as a zero reading', async () => {
   const page = await browser.newPage();
   try {
@@ -326,6 +357,29 @@ test('desktop, mobile, and open dialog have no automated WCAG violations', async
 
     await page.getByRole('button', { name: 'Edit household profile' }).click();
     assert.deepEqual(await axeViolations(page), []);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('reduced motion and forced colors preserve usable controls', async () => {
+  const { page, errors } = await openPage();
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
+    assert.equal(
+      await page.evaluate(() => window.getComputedStyle(document.documentElement).scrollBehavior),
+      'auto',
+    );
+    await page.locator('.done-button').first().click();
+    assert.equal(await page.locator('.done-button').first().getAttribute('aria-pressed'), 'true');
+    assert.equal(
+      await page
+        .locator('.done-button')
+        .first()
+        .evaluate((button) => window.getComputedStyle(button).borderTopWidth),
+      '2px',
+    );
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
